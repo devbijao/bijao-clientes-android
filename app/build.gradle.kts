@@ -42,7 +42,7 @@ android {
         // trae notification channels / adaptive icons nativos.
         minSdk = 26
         targetSdk = 37
-        versionCode = 13
+        versionCode = 14
         versionName = "1.0.1"
         manifestPlaceholders["MAPS_API_KEY"] = secretsProperties.getProperty("MAPS_API_KEY", "")
     }
@@ -60,7 +60,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: Play exige ofuscación ≥ 25 % antes de feb-2027 (estaba en 0 %). El
+            // mapping.txt queda en app/build/outputs/mapping/release/ y se sube con el AAB
+            // para desofuscar los errores. Reglas propias en proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (tieneFirmaRelease) {
                 signingConfig = signingConfigs.getByName("release")
             }

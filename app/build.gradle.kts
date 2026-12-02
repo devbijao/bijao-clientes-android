@@ -44,6 +44,11 @@ android {
         targetSdk = 37
         versionCode = 14
         versionName = "1.0.1"
+        // Símbolos de las librerías nativas (solo trae libandroidx.graphics.path.so de
+        // Compose) dentro del AAB: quita la advertencia de Play «sin símbolos de depuración».
+        // Necesita el NDK instalado (Android Studio › SDK Manager › NDK); sin él, Gradle
+        // empaqueta la librería tal cual y la advertencia sigue, pero el build no falla.
+        ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         manifestPlaceholders["MAPS_API_KEY"] = secretsProperties.getProperty("MAPS_API_KEY", "")
     }
 

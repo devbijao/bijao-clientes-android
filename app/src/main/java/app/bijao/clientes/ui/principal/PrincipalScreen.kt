@@ -120,10 +120,19 @@ fun PrincipalScreen(
                     NavigationBarItem(
                         selected = rutaActual == tab.ruta,
                         onClick = {
-                            navController.navigate(tab.ruta) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                            if (tab.ruta == "inicio") {
+                                // «Inicio» es la raíz del grafo. Navegar a ella con
+                                // restoreState restauraba la pila guardada BAJO la raíz
+                                // (p. ej. [inicio, perfil]) y volvía a mostrar Perfil:
+                                // tocar Inicio no llevaba a Inicio. A la raíz se vuelve
+                                // sacando lo de encima (guardando el estado de esa pestaña).
+                                navController.popBackStack("inicio", inclusive = false, saveState = true)
+                            } else {
+                                navController.navigate(tab.ruta) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
                             }
                         },
                         icon = { Icon(tab.icono, contentDescription = tab.etiqueta) },

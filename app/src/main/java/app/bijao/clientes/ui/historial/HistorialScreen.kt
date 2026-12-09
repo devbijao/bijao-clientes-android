@@ -1,5 +1,6 @@
 package app.bijao.clientes.ui.historial
 
+import app.bijao.clientes.ui.perfil.AvisoVerificarCelular
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -112,7 +113,7 @@ fun HistorialScreen(onAtras: () -> Unit, onCompraClick: (String) -> Unit, onCons
     }
 
     Scaffold(
-        topBar = {
+        topBar = { androidx.compose.foundation.layout.Column {
             TopAppBar(
                 title = { Text("Historial") },
                 navigationIcon = {
@@ -121,7 +122,8 @@ fun HistorialScreen(onAtras: () -> Unit, onCompraClick: (String) -> Unit, onCons
                     }
                 },
             )
-        },
+            AvisoVerificarCelular("todas tus compras") { scope.launch { cargar() } }
+        } },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {

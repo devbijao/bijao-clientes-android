@@ -288,6 +288,7 @@ fun PrincipalScreen(
                     onVerContactos = { navController.navigate("contactos") },
                     onVerCreditos = { navController.navigate("creditos") },
                     onVerComunidad = { navController.navigate("comunidad") },
+                    onPerfilActualizado = onPerfilActualizado,
                 )
             }
             composable("perfil/editar") {

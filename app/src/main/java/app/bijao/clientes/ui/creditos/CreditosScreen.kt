@@ -1,5 +1,6 @@
 package app.bijao.clientes.ui.creditos
 
+import app.bijao.clientes.ui.perfil.VerificarCelularSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,6 +85,14 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
         cargando = false
     }
     LaunchedEffect(pestana) { cargar() }
+    var verificando by remember { mutableStateOf(false) }
+    if (verificando) {
+        VerificarCelularSheet(
+            celularInicial = null,
+            onListo = { _, _ -> verificando = false; scope.launch { cargar() } },
+            onCerrar = { verificando = false },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -98,7 +107,7 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
             when {
                 cargando && l == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 error != null && l == null -> EstadoVacio(icono = Icons.Filled.WifiOff, titulo = "No pudimos cargar tus créditos", descripcion = error ?: "")
-                l != null && !l.celularVerificado -> SinVerificar()
+                l != null && !l.celularVerificado -> SinVerificar { verificando = true }
                 l != null -> LazyColumn(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -146,7 +155,7 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
 }
 
 @Composable
-private fun SinVerificar() {
+private fun SinVerificar(onVerificar: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -159,6 +168,9 @@ private fun SinVerificar() {
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
+        androidx.compose.material3.Button(onClick = onVerificar, modifier = Modifier.padding(top = 12.dp)) {
+            Text("Verificar mi celular")
+        }
     }
 }
 

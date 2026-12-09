@@ -1,5 +1,6 @@
 package app.bijao.clientes.ui.beneficios
 
+import app.bijao.clientes.ui.perfil.AvisoVerificarCelular
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -198,6 +199,8 @@ fun BeneficiosScreen(onBonoClick: (String) -> Unit, onTarjetaClick: (String) -> 
                 )
             }
         }
+
+        if (pestana == Pestana.BONOS) AvisoVerificarCelular("todos tus bonos") { scope.launch { cargar() } }
 
         PullToRefreshBox(isRefreshing = cargando && pestana != null, onRefresh = { scope.launch { cargar() } }, modifier = Modifier.weight(1f)) {
             when (pestana) {

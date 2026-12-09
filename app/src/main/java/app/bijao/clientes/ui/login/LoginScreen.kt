@@ -29,14 +29,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -56,6 +62,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -72,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import app.bijao.clientes.R
 import app.bijao.clientes.core.AppConfig
 import app.bijao.clientes.core.auth.AuthManager
+import app.bijao.clientes.core.auth.ContactoRecordado
 import app.bijao.clientes.core.auth.traducirErrorAuth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -99,6 +107,9 @@ fun LoginScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     var espera by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var contacto by remember { mutableStateOf(ContactoRecordado.leer(context)) }
+    var usarOtro by remember { mutableStateOf(false) }
 
     LaunchedEffect(espera) {
         if (espera > 0) {
@@ -145,6 +156,9 @@ fun LoginScreen() {
                 }
                 // La sesión queda establecida por supabase-kt; RootScreen
                 // reacciona solo al cambio de sessionStatus.
+                ContactoRecordado.recordar(
+                    context, para == Metodo.CELULAR, if (para == Metodo.CELULAR) celular else email,
+                )
             } catch (e: Exception) {
                 manejarError(e)
                 codigo = ""
@@ -152,6 +166,12 @@ fun LoginScreen() {
                 cargando = null
             }
         }
+    }
+
+    fun enviarAlContacto(c: ContactoRecordado) {
+        metodo = if (c.porCelular) Metodo.CELULAR else Metodo.CORREO
+        if (c.porCelular) celular = c.valor else email = c.valor
+        enviarCodigo()
     }
 
     fun entrarConGoogle() {
@@ -198,6 +218,29 @@ fun LoginScreen() {
                     },
                     onCambiar = { enviado = null; codigo = ""; error = null },
                 )
+            } else if (contacto != null && !usarOtro) {
+                val c = contacto!!
+                TarjetaContacto(
+                    contacto = c,
+                    enviando = cargando == Cargando.ENVIAR,
+                    espera = espera,
+                    habilitado = cargando == null && espera == 0,
+                    onEnviar = { enviarAlContacto(c) },
+                    onOlvidar = { ContactoRecordado.olvidar(context); contacto = null },
+                )
+                TextButton(
+                    onClick = {
+                        usarOtro = true
+                        error = null
+                        metodo = if (c.porCelular) Metodo.CELULAR else Metodo.CORREO
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (c.porCelular) "Usar otro número o correo" else "Usar otro correo o número")
+                }
+
+                Separador()
+                BotonGoogle(cargando = cargando == Cargando.GOOGLE, habilitado = cargando == null, onClick = ::entrarConGoogle)
             } else {
                 SelectorMetodo(metodo) { metodo = it; error = null }
 
@@ -438,6 +481,55 @@ private fun BotonPrimario(
             )
             espera > 0 -> Text("Espera ${espera}s", fontWeight = FontWeight.SemiBold)
             else -> Text(titulo, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** Un toque para pedir el código al último contacto usado en este teléfono. */
+@Composable
+private fun TarjetaContacto(
+    contacto: ContactoRecordado,
+    enviando: Boolean,
+    espera: Int,
+    habilitado: Boolean,
+    onEnviar: () -> Unit,
+    onOlvidar: () -> Unit,
+) {
+    val azul = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(Redondeo)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(enabled = habilitado, onClickLabel = "Enviar código a ${contacto.enmascarado}", onClick = onEnviar)
+            .padding(start = 14.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(azul.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (contacto.porCelular) Icons.Filled.Sms else Icons.Filled.Email, contentDescription = null, tint = azul)
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(
+                when {
+                    enviando -> "Enviando código a…"
+                    espera > 0 -> "Espera ${espera}s para pedir otro"
+                    else -> "Enviar código a"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(contacto.enmascarado, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        }
+        if (enviando) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        IconButton(onClick = onOlvidar, enabled = !enviando) {
+            Icon(Icons.Filled.Close, contentDescription = "Olvidar este contacto", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

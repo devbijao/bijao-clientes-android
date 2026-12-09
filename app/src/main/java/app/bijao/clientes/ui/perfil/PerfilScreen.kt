@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.bijao.clientes.core.auth.AuthManager
+import app.bijao.clientes.core.auth.ContactoRecordado
 import app.bijao.clientes.core.seguridad.BloqueoApp
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.runtime.collectAsState
@@ -258,6 +259,8 @@ fun PerfilScreen(
                             try {
                                 ApiClient.service.eliminarCuenta().datoOLanzar()
                                 confirmandoBorrado = false
+                                // Con la cuenta borrada, el login no debe ofrecer su contacto.
+                                ContactoRecordado.olvidar(context)
                                 AuthManager.salir()
                             } catch (e: Exception) {
                                 errorBorrado = "No pudimos eliminar la cuenta. Inténtalo de nuevo en un momento."

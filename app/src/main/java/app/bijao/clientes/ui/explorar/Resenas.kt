@@ -198,6 +198,7 @@ fun FormularioResena(negocioId: String, onGuardado: () -> Unit) {
     var calificacion by remember { mutableIntStateOf(5) }
     var comentario by remember { mutableStateOf("") }
     var enviando by remember { mutableStateOf(false) }
+    var errorEnvio by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     Card(
@@ -228,6 +229,7 @@ fun FormularioResena(negocioId: String, onGuardado: () -> Unit) {
             Button(
                 onClick = {
                     enviando = true
+                    errorEnvio = null
                     scope.launch {
                         try {
                             ApiClient.service.dejarResena(
@@ -237,7 +239,10 @@ fun FormularioResena(negocioId: String, onGuardado: () -> Unit) {
                             comentario = ""
                             onGuardado()
                         } catch (e: Exception) {
-                            // Igual que iOS: si falla, la persona puede reintentar sin perder lo escrito.
+                            // Lo escrito se conserva para reintentar, pero ya no se calla el
+                            // error: antes parecía publicada aunque el servidor la rechazara.
+                            errorEnvio = (e as? app.bijao.clientes.core.network.ApiException)?.message
+                                ?: "No pudimos publicar tu reseña. Inténtalo de nuevo."
                         } finally {
                             enviando = false
                         }
@@ -246,6 +251,10 @@ fun FormularioResena(negocioId: String, onGuardado: () -> Unit) {
                 enabled = !enviando,
             ) {
                 if (enviando) CircularProgressIndicator(modifier = Modifier.size(18.dp)) else Text("Publicar reseña")
+            }
+            errorEnvio?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 6.dp))
             }
         }
     }

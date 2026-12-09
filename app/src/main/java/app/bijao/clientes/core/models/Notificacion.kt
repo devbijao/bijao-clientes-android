@@ -36,6 +36,11 @@ data class Notificacion(
      * enlazan directo a `/creditos/{id}`, abriendo `CreditoDetalleScreen`. */
     val creditoPublicId: String?
         get() = enlace?.takeIf { it.startsWith("/creditos/") }?.removePrefix("/creditos/")
+
+    /** «¿Cómo te fue?» (tipo CALIFICAR: pedir la calificación o «{negocio} te
+     * respondió») enlaza a `/calificar/{venta}`, abriendo `CalificarScreen`. */
+    val calificarId: String?
+        get() = enlace?.takeIf { it.startsWith("/calificar/") }?.removePrefix("/calificar/")
 }
 
 @Serializable

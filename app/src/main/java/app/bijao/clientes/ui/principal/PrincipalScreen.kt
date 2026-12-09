@@ -52,6 +52,7 @@ import app.bijao.clientes.ui.favoritos.FavoritosScreen
 import app.bijao.clientes.ui.historial.CompraDetalleScreen
 import app.bijao.clientes.ui.historial.ConsumoDetalleScreen
 import app.bijao.clientes.ui.historial.HistorialScreen
+import app.bijao.clientes.ui.calificar.CalificarScreen
 import app.bijao.clientes.ui.inicio.InicioScreen
 import app.bijao.clientes.ui.inicio.NotificacionesScreen
 import app.bijao.clientes.ui.perfil.PerfilScreen
@@ -162,6 +163,25 @@ fun PrincipalScreen(
                     onAbrirNotificaciones = { navController.navigate("notificaciones") },
                     onDividirCuenta = { navController.navigate("dividir") },
                     onVerWallet = { navController.navigate("wallet") },
+                    onCalificar = { id -> navController.navigate("calificar/$id") },
+                )
+            }
+            composable(
+                "calificar/{compraId}",
+                arguments = listOf(navArgument("compraId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val compraId = backStackEntry.arguments?.getString("compraId") ?: return@composable
+                CalificarScreen(
+                    compraId = compraId,
+                    onAtras = { navController.popBackStack() },
+                    // «Ver mi tarjeta» tras ganar el sello: a la pestaña Beneficios.
+                    onVerTarjeta = {
+                        navController.navigate("beneficios") {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                 )
             }
             composable("notificaciones") {
@@ -170,6 +190,7 @@ fun PrincipalScreen(
                     onCompraClick = { id -> navController.navigate("compra/$id") },
                     onContactosClick = { navController.navigate("contactos") },
                     onCreditoClick = { id -> navController.navigate("credito/$id") },
+                    onCalificarClick = { id -> navController.navigate("calificar/$id") },
                 )
             }
             composable("contactos") {

@@ -17,7 +17,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +56,7 @@ fun NotificacionesScreen(
     onCompraClick: (String) -> Unit,
     onContactosClick: () -> Unit,
     onCreditoClick: (String) -> Unit,
+    onCalificarClick: (String) -> Unit,
 ) {
     var notificaciones by remember { mutableStateOf<List<Notificacion>>(emptyList()) }
     var cargando by remember { mutableStateOf(false) }
@@ -115,6 +118,7 @@ fun NotificacionesScreen(
                                     }
                                 }
                                 ?: notificacion.creditoPublicId?.let { id -> { onCreditoClick(id) } }
+                                ?: notificacion.calificarId?.let { id -> { onCalificarClick(id) } }
                                 ?: if (notificacion.esContactos) onContactosClick else null,
                         )
                     }
@@ -144,7 +148,12 @@ private fun FilaNotificacion(notificacion: Notificacion, onClick: (() -> Unit)?)
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                Icons.Filled.NotificationsActive,
+                // Como la web: estrella para calificar, cupón para promociones.
+                when (notificacion.tipo) {
+                    "CALIFICAR" -> Icons.Filled.Star
+                    "PROMOCION" -> Icons.Filled.LocalOffer
+                    else -> Icons.Filled.NotificationsActive
+                },
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = if (notificacion.leida) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,

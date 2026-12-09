@@ -297,8 +297,12 @@ fun PrincipalScreen(
                     onVerContactos = { navController.navigate("contactos") },
                     onVerCreditos = { navController.navigate("creditos") },
                     onVerComunidad = { navController.navigate("comunidad") },
+                    onVerTarjeta = { navController.navigate("perfil/tarjeta") },
                     onPerfilActualizado = onPerfilActualizado,
                 )
+            }
+            composable("perfil/tarjeta") {
+                app.bijao.clientes.ui.perfil.MiTarjetaScreen(onAtras = { navController.popBackStack() })
             }
             composable("perfil/editar") {
                 EditarPerfilScreen(

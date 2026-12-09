@@ -41,6 +41,16 @@ data class Notificacion(
      * respondió») enlaza a `/calificar/{venta}`, abriendo `CalificarScreen`. */
     val calificarId: String?
         get() = enlace?.takeIf { it.startsWith("/calificar/") }?.removePrefix("/calificar/")
+
+    /** Promoción de un negocio (tipo PROMOCION): el cupón es un bono de origen PROMOCION
+     * y el aviso enlaza a `/beneficios/bonos/{id}`, que abre su detalle. */
+    val bonoId: String?
+        get() = enlace?.takeIf { it.startsWith("/beneficios/bonos/") }?.removePrefix("/beneficios/bonos/")
+            ?.takeIf { it.isNotBlank() }
+
+    /** Si el cupón no alcanzó a crearse, el aviso enlaza a `/beneficios` a secas. */
+    val esBeneficios: Boolean
+        get() = enlace == "/beneficios"
 }
 
 @Serializable

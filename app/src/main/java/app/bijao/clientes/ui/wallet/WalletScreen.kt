@@ -1,5 +1,6 @@
 package app.bijao.clientes.ui.wallet
 
+import app.bijao.clientes.ui.perfil.AvisoVerificarCelular
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -118,7 +119,7 @@ fun WalletScreen(onAtras: () -> Unit) {
     }
 
     Scaffold(
-        topBar = {
+        topBar = { androidx.compose.foundation.layout.Column {
             TopAppBar(
                 title = { Text("Mi Wallet") },
                 navigationIcon = { IconButton(onClick = onAtras) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás") } },
@@ -126,7 +127,8 @@ fun WalletScreen(onAtras: () -> Unit) {
                     IconButton(onClick = { agregando = true }) { Icon(Icons.Filled.Add, contentDescription = "Agregar movimiento") }
                 },
             )
-        },
+            AvisoVerificarCelular("todas tus compras") { scope.launch { cargar() } }
+        } },
     ) { padding ->
         val d = datos
         when {

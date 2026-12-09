@@ -1,5 +1,6 @@
 package app.bijao.clientes.ui.perfil
 
+import androidx.compose.material.icons.filled.PhoneIphone
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -81,6 +82,7 @@ fun PerfilScreen(
     onVerContactos: () -> Unit,
     onVerCreditos: () -> Unit,
     onVerComunidad: () -> Unit,
+    onPerfilActualizado: (Perfil) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -98,6 +100,9 @@ fun PerfilScreen(
     var confirmandoBorrado by remember { mutableStateOf(false) }
     var borrando by remember { mutableStateOf(false) }
     var errorBorrado by remember { mutableStateOf<String?>(null) }
+    var verificandoCelular by remember { mutableStateOf(false) }
+    var avisoCelular by remember { mutableStateOf<String?>(null) }
+    val celularVerificado = perfil.celularVerificado && !perfil.celular.isNullOrBlank()
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -122,6 +127,33 @@ fun PerfilScreen(
                         modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp))
                 } else {
                     TextButton(onClick = onEditar) { Text("Añadir una info") }
+                }
+            }
+
+            // Celular: «Verificar» si falta, «Cambiar» si ya está verificado (F5).
+            Column {
+                Grupo {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconoFila(Icons.Filled.PhoneIphone, Color(0xFF30B0C7))
+                        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                            Text(perfil.celular?.takeIf { it.isNotBlank() } ?: "Celular")
+                            if (celularVerificado) {
+                                Text("✓ Verificado", style = MaterialTheme.typography.labelSmall, color = Color(0xFF34C759))
+                            } else {
+                                Text("Sin verificar", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFFB25E00),
+                                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x2EFF9500))
+                                        .padding(horizontal = 8.dp, vertical = 2.dp))
+                            }
+                        }
+                        TextButton(onClick = { verificandoCelular = true }) {
+                            Text(if (celularVerificado) "Cambiar" else "Verificar", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                avisoCelular?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 32.dp, vertical = 6.dp))
                 }
             }
 
@@ -240,6 +272,19 @@ fun PerfilScreen(
                 TextButton(enabled = !borrando, onClick = { confirmandoBorrado = false }) { Text("Cancelar") }
             },
         )
+        if (verificandoCelular) {
+            VerificarCelularSheet(
+                celularInicial = if (celularVerificado) null else perfil.celular,
+                onListo = { nuevo, vinculados ->
+                    verificandoCelular = false
+                    onPerfilActualizado(nuevo)
+                    avisoCelular = if (vinculados > 0)
+                        "Listo, tu celular quedó verificado. Encontramos tus compras en $vinculados negocio(s) más."
+                    else "Listo, tu celular quedó verificado."
+                },
+                onCerrar = { verificandoCelular = false },
+            )
+        }
     }
 }
 

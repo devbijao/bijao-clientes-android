@@ -24,7 +24,17 @@ data class Perfil(
     val intereses: List<String> = emptyList(),
     val ciudad: String? = null,
     @SerialName("consentimiento_datos") val consentimientoDatos: Boolean = false,
+    /** Hay fichas unidas por el celular sin verificar: solo muestran sellos hasta verificarlo
+     * (aviso de Historial, Bonos y Wallet). Solo lo trae `GET /perfil`. */
+    @SerialName("vinculos_sin_verificar") val vinculosSinVerificar: Boolean? = null,
 )
+
+/** `POST /perfil/celular/codigo` y `/verificar` (routers/app_celular.py). */
+@Serializable
+data class PedirCodigoCelularInput(val celular: String)
+
+@Serializable
+data class VerificarCelularInput(val celular: String, val codigo: String)
 
 @Serializable
 data class Envelope<T>(val data: T)

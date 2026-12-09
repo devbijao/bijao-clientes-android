@@ -166,6 +166,14 @@ interface ApiService {
     @PUT("api/app/perfil")
     suspend fun actualizarPerfil(@Body body: PerfilUpdateInput): Response<RegistroResponse>
 
+    /** «Verificar mi celular» (F5): SMS con la sesión de la persona, mismos topes que el login. */
+    @POST("api/app/perfil/celular/codigo")
+    suspend fun pedirCodigoCelular(@Body body: app.bijao.clientes.core.models.PedirCodigoCelularInput): Response<app.bijao.clientes.core.models.OkResponse>
+
+    /** Devuelve el perfil ya verificado y cuántos negocios se vincularon. */
+    @POST("api/app/perfil/celular/verificar")
+    suspend fun verificarCelular(@Body body: app.bijao.clientes.core.models.VerificarCelularInput): Response<RegistroResponse>
+
     @Multipart
     @POST("api/app/perfil/avatar")
     suspend fun subirAvatar(@Part file: MultipartBody.Part): Response<AvatarResponse>

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -82,6 +83,7 @@ fun PerfilScreen(
     onVerContactos: () -> Unit,
     onVerCreditos: () -> Unit,
     onVerComunidad: () -> Unit,
+    onVerTarjeta: () -> Unit = {},
     onPerfilActualizado: (Perfil) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -165,6 +167,8 @@ fun PerfilScreen(
                 Fila("Comunidad", Icons.Filled.Groups, Color(0xFFAF52DE), onClick = onVerComunidad)
                 Separador()
                 Fila("Contactos", Icons.Filled.People, Color(0xFF007AFF), detalle = miUsuario?.let { "@$it" }, onClick = onVerContactos)
+                Separador()
+                Fila("Mi tarjeta", Icons.Filled.QrCode2, Color(0xFF181818), onClick = onVerTarjeta)
             }
 
             Column {

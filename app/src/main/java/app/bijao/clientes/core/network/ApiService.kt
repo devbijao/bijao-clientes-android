@@ -242,6 +242,13 @@ interface ApiService {
     suspend fun notificaciones(@Query("limite") limite: Int = 30): Response<NotificacionesResponse>
 
     // «¿Cómo te fue?»: calificar compras (F1 de plan_apps_sincronia_web_dic2026).
+    /** Mi tarjeta (Bijao Enlaces): se crea sola la primera vez, con el @ como dirección. */
+    @GET("api/app/tarjeta")
+    suspend fun miTarjeta(): Response<app.bijao.clientes.core.models.TarjetaContacto>
+
+    @retrofit2.http.PUT("api/app/tarjeta")
+    suspend fun guardarMiTarjeta(@Body body: app.bijao.clientes.core.models.TarjetaUpdateInput): Response<app.bijao.clientes.core.models.TarjetaContacto>
+
     @GET("api/app/calificaciones/pendientes")
     suspend fun comprasPorCalificar(): Response<Envelope<List<app.bijao.clientes.core.models.CompraPorCalificar>>>
 

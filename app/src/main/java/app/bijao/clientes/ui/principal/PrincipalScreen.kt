@@ -191,6 +191,15 @@ fun PrincipalScreen(
                     onContactosClick = { navController.navigate("contactos") },
                     onCreditoClick = { id -> navController.navigate("credito/$id") },
                     onCalificarClick = { id -> navController.navigate("calificar/$id") },
+                    // Promoción: su cupón; si no alcanzó a crearse, la pestaña Beneficios.
+                    onBonoClick = { id -> navController.navigate("bono/$id") },
+                    onBeneficiosClick = {
+                        navController.navigate("beneficios") {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                 )
             }
             composable("contactos") {

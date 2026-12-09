@@ -57,6 +57,8 @@ fun NotificacionesScreen(
     onContactosClick: () -> Unit,
     onCreditoClick: (String) -> Unit,
     onCalificarClick: (String) -> Unit,
+    onBonoClick: (String) -> Unit = {},
+    onBeneficiosClick: () -> Unit = {},
 ) {
     var notificaciones by remember { mutableStateOf<List<Notificacion>>(emptyList()) }
     var cargando by remember { mutableStateOf(false) }
@@ -119,6 +121,8 @@ fun NotificacionesScreen(
                                 }
                                 ?: notificacion.creditoPublicId?.let { id -> { onCreditoClick(id) } }
                                 ?: notificacion.calificarId?.let { id -> { onCalificarClick(id) } }
+                                ?: notificacion.bonoId?.let { id -> { onBonoClick(id) } }
+                                ?: (if (notificacion.esBeneficios) onBeneficiosClick else null)
                                 ?: if (notificacion.esContactos) onContactosClick else null,
                         )
                     }

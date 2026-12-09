@@ -24,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -95,7 +97,12 @@ private fun reciente(b: Bono, dias: Long): Boolean {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BeneficiosScreen(onBonoClick: (String) -> Unit, onTarjetaClick: (String) -> Unit) {
+fun BeneficiosScreen(
+    onBonoClick: (String) -> Unit,
+    onTarjetaClick: (String) -> Unit,
+    onIrInicio: () -> Unit = {},
+    onIrExplorar: () -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     val recuerdos = RecuerdosBeneficios(LocalContext.current)
 
@@ -205,8 +212,8 @@ fun BeneficiosScreen(onBonoClick: (String) -> Unit, onTarjetaClick: (String) -> 
         PullToRefreshBox(isRefreshing = cargando && pestana != null, onRefresh = { scope.launch { cargar() } }, modifier = Modifier.weight(1f)) {
             when (pestana) {
                 null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                Pestana.BONOS -> ListaBonos(bonos, errorBonos, onBonoClick) { scope.launch { cargar() } }
-                Pestana.GUARDADOS -> ListaGuardados(guardados)
+                Pestana.BONOS -> ListaBonos(bonos, errorBonos, onBonoClick, onVerTarjetas = { pestana = Pestana.TARJETAS }) { scope.launch { cargar() } }
+                Pestana.GUARDADOS -> ListaGuardados(guardados, onVerBonos = { pestana = Pestana.BONOS })
                 Pestana.TARJETAS -> {
                     val franja = premios.firstOrNull { reciente(it, FRANJA_DIAS) && it.id !in cerrados }
                         .takeIf { ceremonia == null }
@@ -231,7 +238,9 @@ fun BeneficiosScreen(onBonoClick: (String) -> Unit, onTarjetaClick: (String) -> 
                                 errorTarjetas != null && tarjetas.isEmpty() -> item { ErrorConReintento(errorTarjetas!!) { scope.launch { cargar() } } }
                                 tarjetas.isEmpty() && !cargando -> item {
                                     Vacio("Aún no tienes tarjetas",
-                                        "Se crean solas cuando compras en un negocio Bijao con programa de sellos y muestras tu código en caja.")
+                                        "Se crean solas cuando compras en un negocio Bijao con programa de sellos y muestras tu código en caja.",
+                                        accion = "Mostrar mi código" to onIrInicio,
+                                        secundaria = "Explorar negocios" to onIrExplorar)
                                 }
                                 else -> items(tarjetas, key = { it.recompensaId }) { t ->
                                     TarjetaSellos(
@@ -253,7 +262,7 @@ fun BeneficiosScreen(onBonoClick: (String) -> Unit, onTarjetaClick: (String) -> 
 }
 
 @Composable
-private fun ListaBonos(bonos: List<Bono>, error: String?, onBonoClick: (String) -> Unit, onReintentar: () -> Unit) {
+private fun ListaBonos(bonos: List<Bono>, error: String?, onBonoClick: (String) -> Unit, onVerTarjetas: () -> Unit, onReintentar: () -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
@@ -262,7 +271,8 @@ private fun ListaBonos(bonos: List<Bono>, error: String?, onBonoClick: (String) 
         when {
             error != null && bonos.isEmpty() -> item { ErrorConReintento(error, onReintentar) }
             bonos.isEmpty() -> item {
-                Vacio("Aún no tienes bonos", "Aquí llegan los premios de eventos, los regalos de Bijao y los de tus tarjetas de sellos.")
+                Vacio("Aún no tienes bonos", "Aquí llegan los premios de eventos, los regalos de Bijao y los de tus tarjetas de sellos.",
+                    accion = "Ver mis tarjetas" to onVerTarjetas)
             }
             else -> {
                 items(bonos, key = { it.id }) { b ->
@@ -278,14 +288,17 @@ private fun ListaBonos(bonos: List<Bono>, error: String?, onBonoClick: (String) 
 }
 
 @Composable
-private fun ListaGuardados(guardados: List<BonoGuardado>) {
+private fun ListaGuardados(guardados: List<BonoGuardado>, onVerBonos: () -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (guardados.isEmpty()) {
-            item { Vacio("Nada guardado todavía", "Cuando uses un bono, su comprobante queda guardado aquí.") }
+            item {
+                Vacio("Aún no tienes comprobantes", "Cuando uses un bono, su comprobante queda guardado aquí, con el día y el valor.",
+                    icono = Icons.Outlined.Receipt, accion = "Ver mis bonos" to onVerBonos)
+            }
         } else {
             items(guardados, key = { "${it.bono}-${it.numero ?: it.tipo}-${it.fecha}" }) { FilaGuardado(it) }
         }
@@ -369,15 +382,28 @@ private fun AvisoSellos(t: Tarjeta, n: Int, modifier: Modifier, onCerrar: () -> 
 }
 
 @Composable
-private fun Vacio(titulo: String, texto: String) {
+private fun Vacio(
+    titulo: String,
+    texto: String,
+    icono: androidx.compose.ui.graphics.vector.ImageVector = Icons.Outlined.CardGiftcard,
+    accion: Pair<String, () -> Unit>? = null,
+    secundaria: Pair<String, () -> Unit>? = null,
+) {
+    // Como la web: el vacío dice qué hacer y lleva ahí con un toque.
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 40.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Outlined.CardGiftcard, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
+        Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
         Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+        accion?.let { (etiqueta, alTocar) ->
+            Button(onClick = alTocar, modifier = Modifier.padding(top = 16.dp)) { Text(etiqueta) }
+        }
+        secundaria?.let { (etiqueta, alTocar) ->
+            TextButton(onClick = alTocar) { Text(etiqueta) }
+        }
     }
 }
 

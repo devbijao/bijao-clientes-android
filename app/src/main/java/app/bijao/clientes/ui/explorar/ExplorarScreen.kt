@@ -274,7 +274,12 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
 }
 
 @Composable
-fun EstadoVacio(icono: androidx.compose.ui.graphics.vector.ImageVector, titulo: String, descripcion: String) {
+fun EstadoVacio(
+    icono: androidx.compose.ui.graphics.vector.ImageVector,
+    titulo: String,
+    descripcion: String,
+    accion: Pair<String, () -> Unit>? = null,
+) {
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -284,6 +289,10 @@ fun EstadoVacio(icono: androidx.compose.ui.graphics.vector.ImageVector, titulo: 
         Spacer(Modifier.padding(top = 12.dp))
         Text(titulo, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.padding(top = 4.dp))
-        Text(descripcion, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(descripcion, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        accion?.let { (etiqueta, alTocar) ->
+            androidx.compose.material3.Button(onClick = alTocar, modifier = Modifier.padding(top = 16.dp)) { Text(etiqueta) }
+        }
     }
 }

@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
  * favorito es un swipe-to-delete, no un corazón repetido: la lista entera
  * ya es la señal de "esto es favorito". */
 @Composable
-fun FavoritosScreen(onNegocioClick: (String) -> Unit) {
+fun FavoritosScreen(onNegocioClick: (String) -> Unit, onExplorar: () -> Unit = {}) {
     var favoritos by remember { mutableStateOf<List<FavoritoNegocio>>(emptyList()) }
     var cargando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -86,8 +86,9 @@ fun FavoritosScreen(onNegocioClick: (String) -> Unit) {
             )
             favoritos.isEmpty() -> EstadoVacio(
                 icono = Icons.Filled.Favorite,
-                titulo = "Sin favoritos todavía",
-                descripcion = "Guarda negocios desde Explorar tocando el corazón.",
+                titulo = "Aún no tienes favoritos",
+                descripcion = "Toca el corazón de un negocio para tenerlo siempre a mano.",
+                accion = "Explorar negocios" to onExplorar,
             )
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),

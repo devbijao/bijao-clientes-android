@@ -80,6 +80,24 @@ fun PrincipalScreen(
     onPerfilActualizado: (Perfil) -> Unit,
 ) {
     val navController = rememberNavController()
+
+    // Una sola forma de cambiar de pestaña, para la barra y para los botones de los
+    // estados vacíos («Mostrar mi código», «Explorar negocios»).
+    fun irAPestana(ruta: String) {
+        if (ruta == "inicio") {
+            // «Inicio» es la raíz del grafo. Navegar a ella con restoreState restauraba
+            // la pila guardada BAJO la raíz (p. ej. [inicio, perfil]) y volvía a mostrar
+            // Perfil: tocar Inicio no llevaba a Inicio. A la raíz se vuelve sacando lo de
+            // encima (guardando el estado de esa pestaña).
+            navController.popBackStack("inicio", inclusive = false, saveState = true)
+        } else {
+            navController.navigate(ruta) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val rutaActual = backStackEntry?.destination?.route
     val bordeTabs = MaterialTheme.colorScheme.outline
@@ -121,20 +139,7 @@ fun PrincipalScreen(
                     NavigationBarItem(
                         selected = rutaActual == tab.ruta,
                         onClick = {
-                            if (tab.ruta == "inicio") {
-                                // «Inicio» es la raíz del grafo. Navegar a ella con
-                                // restoreState restauraba la pila guardada BAJO la raíz
-                                // (p. ej. [inicio, perfil]) y volvía a mostrar Perfil:
-                                // tocar Inicio no llevaba a Inicio. A la raíz se vuelve
-                                // sacando lo de encima (guardando el estado de esa pestaña).
-                                navController.popBackStack("inicio", inclusive = false, saveState = true)
-                            } else {
-                                navController.navigate(tab.ruta) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            }
+                            irAPestana(tab.ruta)
                         },
                         icon = { Icon(tab.icono, contentDescription = tab.etiqueta) },
                         label = { Text(tab.etiqueta, style = MaterialTheme.typography.labelSmall) },
@@ -266,6 +271,8 @@ fun PrincipalScreen(
                 BeneficiosScreen(
                     onBonoClick = { id -> navController.navigate("bono/$id") },
                     onTarjetaClick = { id -> navController.navigate("tarjeta/$id") },
+                    onIrInicio = { irAPestana("inicio") },
+                    onIrExplorar = { irAPestana("explorar") },
                 )
             }
             composable(
@@ -287,7 +294,10 @@ fun PrincipalScreen(
                 TarjetaDetalleScreen(recompensaId = recompensaId, onAtras = { navController.popBackStack() })
             }
             composable("favoritos") {
-                FavoritosScreen(onNegocioClick = { id -> navController.navigate("negocio/$id") })
+                FavoritosScreen(
+                    onNegocioClick = { id -> navController.navigate("negocio/$id") },
+                    onExplorar = { irAPestana("explorar") },
+                )
             }
             composable("perfil") {
                 PerfilScreen(

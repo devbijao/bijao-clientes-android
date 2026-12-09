@@ -71,8 +71,10 @@ private val REGLAS: List<Regla> = listOf(
 fun traducirErrorAuth(error: Throwable): ErrorTraducido {
     // Errores de nuestro backend (p. ej. pedir el código): su `detail` ya viene
     // redactado en español para mostrarse tal cual.
+    // Un 429 (ZENOEX 1–2) trae el texto exacto de cuánto esperar; el botón se
+    // bloquea un minuto para no gastar más intentos.
     if (error is ApiException && !error.message.isNullOrBlank()) {
-        return ErrorTraducido(error.message!!)
+        return ErrorTraducido(error.message!!, if (error.estado == 429) 60 else null)
     }
     val bruto = error.message ?: error.toString()
     for (regla in REGLAS) {

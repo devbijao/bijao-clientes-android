@@ -233,6 +233,19 @@ interface ApiService {
     @GET("api/app/notificaciones")
     suspend fun notificaciones(@Query("limite") limite: Int = 30): Response<NotificacionesResponse>
 
+    // «¿Cómo te fue?»: calificar compras (F1 de plan_apps_sincronia_web_dic2026).
+    @GET("api/app/calificaciones/pendientes")
+    suspend fun comprasPorCalificar(): Response<Envelope<List<app.bijao.clientes.core.models.CompraPorCalificar>>>
+
+    @GET("api/app/calificar/{id}")
+    suspend fun compraParaCalificar(@Path("id") id: String): Response<Envelope<app.bijao.clientes.core.models.CompraParaCalificar>>
+
+    @POST("api/app/calificar/{id}")
+    suspend fun calificar(
+        @Path("id") id: String,
+        @Body body: app.bijao.clientes.core.models.CalificarInput,
+    ): Response<Envelope<app.bijao.clientes.core.models.CalificarRespuesta>>
+
     @POST("api/app/notificaciones/leer")
     suspend fun marcarNotificacionesLeidas(): Response<SinLeerResponse>
 

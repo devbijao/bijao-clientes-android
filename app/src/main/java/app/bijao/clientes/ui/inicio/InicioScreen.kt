@@ -1,5 +1,15 @@
 package app.bijao.clientes.ui.inicio
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import app.bijao.clientes.core.models.CompraPorCalificar
+import app.bijao.clientes.core.network.datoOLanzar
+import app.bijao.clientes.ui.calificar.PorCalificarSeccion
+import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
@@ -60,8 +70,23 @@ fun InicioScreen(
     onAbrirNotificaciones: () -> Unit,
     onDividirCuenta: () -> Unit,
     onVerWallet: () -> Unit,
+    onCalificar: (String) -> Unit = {},
 ) {
     var sinLeer by remember { mutableStateOf(0) }
+    // «Cuéntales cómo te fue» (F1 de plan_apps_sincronia_web_dic2026). Se recarga cada
+    // vez que Inicio vuelve a primer plano, p. ej. al volver de calificar.
+    var porCalificar by remember { mutableStateOf<List<CompraPorCalificar>>(emptyList()) }
+    val ciclo = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(Unit) {
+        ciclo.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            porCalificar = try {
+                ApiClient.service.comprasPorCalificar().datoOLanzar().data
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                porCalificar
+            }
+        }
+    }
     var mostrarToastVinculados by remember { mutableStateOf(negociosVinculadosAlRegistrarse > 0) }
 
     LaunchedEffect(Unit) {
@@ -83,7 +108,21 @@ fun InicioScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+        if (porCalificar.isNotEmpty()) {
+            // Con compras por calificar Inicio hace scroll: el QR arriba y la lista debajo.
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                Cabecera(perfil = perfil, sinLeer = sinLeer, onAbrirNotificaciones = onAbrirNotificaciones)
+                Atajos(onDividirCuenta = onDividirCuenta, onVerWallet = onVerWallet)
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Muestra este código en caja", style = MaterialTheme.typography.titleMedium)
+                    CodigoQR()
+                }
+                PorCalificarSeccion(porCalificar, onCalificar)
+            }
+        } else Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
             Cabecera(perfil = perfil, sinLeer = sinLeer, onAbrirNotificaciones = onAbrirNotificaciones)
 
             Spacer(Modifier.padding(top = 20.dp))

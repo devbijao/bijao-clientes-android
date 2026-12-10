@@ -137,8 +137,8 @@ fun HistorialScreen(onAtras: () -> Unit, onCompraClick: (String) -> Unit, onCons
                 )
                 movimientos.isEmpty() -> EstadoVacio(
                     icono = Icons.Filled.Receipt,
-                    titulo = "Sin compras todavía",
-                    descripcion = "Tus compras en negocios Bijao aparecerán aquí.",
+                    titulo = "Todavía no hay compras",
+                    descripcion = "Muestra tu código en caja al comprar y tus compras aparecerán aquí.",
                 )
                 else -> LazyColumn(
                     contentPadding = PaddingValues(16.dp),

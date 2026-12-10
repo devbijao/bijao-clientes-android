@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,11 +16,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Search
@@ -33,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import app.bijao.clientes.core.location.obtenerUbicacionActual
 import app.bijao.clientes.core.models.Categoria
@@ -54,9 +63,10 @@ import app.bijao.clientes.core.network.datoOLanzar
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Directorio de negocios -- equivalente de `ExplorarView.swift`. Solo
- * entran negocios que pidieron visibilidad y un admin aprobó. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+/** Directorio de negocios -- equivalente de `ExplorarView.swift` y de
+ * `explorar/page.tsx`. Solo entran negocios que pidieron visibilidad y un
+ * admin aprobó. Filtra por búsqueda, categoría y ciudad. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
     val context = LocalContext.current
@@ -67,6 +77,8 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
     var total by remember { mutableStateOf(0) }
     var categorias by remember { mutableStateOf<List<Categoria>>(emptyList()) }
     var categoriaSeleccionada by remember { mutableStateOf<String?>(null) }
+    var ciudades by remember { mutableStateOf<List<String>>(emptyList()) }
+    var ciudadSeleccionada by remember { mutableStateOf<String?>(null) }
     var busqueda by remember { mutableStateOf("") }
     var cargando by remember { mutableStateOf(false) }
     var cargandoMas by remember { mutableStateOf(false) }
@@ -76,6 +88,10 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
     var lng by remember { mutableStateOf<Double?>(null) }
     var pidiendoUbicacion by remember { mutableStateOf(false) }
     var mostrarMenuCategoria by remember { mutableStateOf(false) }
+    var mostrarMenuCiudad by remember { mutableStateOf(false) }
+    val estadoLista = rememberLazyListState()
+    // Como la web: la ubicación ordena, pero no cuenta como filtro.
+    val hayFiltros = busqueda.isNotBlank() || categoriaSeleccionada != null || ciudadSeleccionada != null
 
     suspend fun cargarDirectorio() {
         cargando = true
@@ -84,12 +100,16 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
             val respuesta = ApiClient.service.directorio(
                 q = busqueda.ifBlank { null },
                 categoria = categoriaSeleccionada,
+                ciudad = ciudadSeleccionada,
                 lat = lat,
                 lng = lng,
                 limite = paginaTamano,
             ).datoOLanzar()
             negocios = respuesta.data
             total = respuesta.total
+            // Resultados nuevos empiezan arriba: si no, Compose se ancla al negocio que
+            // estaba a la vista y, al quitar un filtro, los primeros quedan escondidos.
+            estadoLista.requestScrollToItem(0)
         } catch (e: Exception) {
             error = "Inténtalo de nuevo en un momento."
         } finally {
@@ -103,6 +123,7 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
             val respuesta = ApiClient.service.directorio(
                 q = busqueda.ifBlank { null },
                 categoria = categoriaSeleccionada,
+                ciudad = ciudadSeleccionada,
                 lat = lat,
                 lng = lng,
                 desde = negocios.size,
@@ -142,14 +163,16 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
 
     LaunchedEffect(Unit) {
         try {
-            categorias = ApiClient.service.categorias().datoOLanzar().data
+            val r = ApiClient.service.categorias().datoOLanzar()
+            categorias = r.data
+            ciudades = r.ciudades
         } catch (e: Exception) {
             // Sin categorías la pantalla sigue siendo útil (lista sin filtros).
         }
         cargarDirectorio()
     }
 
-    LaunchedEffect(categoriaSeleccionada, lat, lng) {
+    LaunchedEffect(categoriaSeleccionada, ciudadSeleccionada, lat, lng) {
         cargarDirectorio()
     }
 
@@ -196,24 +219,68 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
             }
         }
 
-        if (categorias.isNotEmpty()) {
-            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                val nombreActual = categorias.firstOrNull { it.slug == categoriaSeleccionada }?.nombre ?: "Todas"
-                SuggestionChip(
-                    onClick = { mostrarMenuCategoria = true },
-                    icon = { Icon(Icons.Filled.Apps, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                    label = { Text(nombreActual) },
-                )
-                DropdownMenu(expanded = mostrarMenuCategoria, onDismissRequest = { mostrarMenuCategoria = false }) {
-                    DropdownMenuItem(text = { Text("Todas") }, onClick = {
+        // Categoría y ciudad (solo si hay más de una) como desplegables, igual que la web e iOS.
+        val conCiudades = ciudades.size > 1
+        val quitarFiltros = hayFiltros && !cargando
+        if (categorias.isNotEmpty() || conCiudades || quitarFiltros) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (categorias.isNotEmpty()) {
+                    Box {
+                        val nombreActual = categorias.firstOrNull { it.slug == categoriaSeleccionada }?.nombre ?: "Todas"
+                        SuggestionChip(
+                            onClick = { mostrarMenuCategoria = true },
+                            icon = { Icon(Icons.Filled.Apps, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                            label = { Text(nombreActual) },
+                        )
+                        DropdownMenu(expanded = mostrarMenuCategoria, onDismissRequest = { mostrarMenuCategoria = false }) {
+                            DropdownMenuItem(text = { Text("Todas") }, onClick = {
+                                categoriaSeleccionada = null
+                                mostrarMenuCategoria = false
+                            })
+                            categorias.forEach { categoria ->
+                                DropdownMenuItem(text = { Text(categoria.nombre) }, onClick = {
+                                    categoriaSeleccionada = categoria.slug
+                                    mostrarMenuCategoria = false
+                                })
+                            }
+                        }
+                    }
+                }
+                if (conCiudades) {
+                    Box {
+                        SuggestionChip(
+                            onClick = { mostrarMenuCiudad = true },
+                            icon = { Icon(Icons.Filled.LocationCity, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                            label = { Text(ciudadSeleccionada ?: "Todas las ciudades") },
+                        )
+                        DropdownMenu(expanded = mostrarMenuCiudad, onDismissRequest = { mostrarMenuCiudad = false }) {
+                            DropdownMenuItem(text = { Text("Todas las ciudades") }, onClick = {
+                                ciudadSeleccionada = null
+                                mostrarMenuCiudad = false
+                            })
+                            ciudades.forEach { ciudad ->
+                                DropdownMenuItem(text = { Text(ciudad) }, onClick = {
+                                    ciudadSeleccionada = ciudad
+                                    mostrarMenuCiudad = false
+                                })
+                            }
+                        }
+                    }
+                }
+                // Con o sin resultados, como la web: limpia búsqueda, categoría y ciudad.
+                if (quitarFiltros) {
+                    TextButton(onClick = {
+                        busqueda = ""
                         categoriaSeleccionada = null
-                        mostrarMenuCategoria = false
-                    })
-                    categorias.forEach { categoria ->
-                        DropdownMenuItem(text = { Text(categoria.nombre) }, onClick = {
-                            categoriaSeleccionada = categoria.slug
-                            mostrarMenuCategoria = false
-                        })
+                        ciudadSeleccionada = null
+                    }) {
+                        Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Quitar filtros", fontSize = 13.sp)
                     }
                 }
             }
@@ -229,10 +296,17 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
                     titulo = "No pudimos cargar el directorio",
                     descripcion = error ?: "",
                 )
-                negocios.isEmpty() -> EstadoVacio(
-                    icono = Icons.Filled.Search,
+                negocios.isEmpty() && hayFiltros -> EstadoVacio(
+                    icono = Icons.Filled.Explore,
                     titulo = "Sin resultados",
-                    descripcion = "Prueba con otra búsqueda o categoría.",
+                    descripcion = "Prueba con otra búsqueda o quita los filtros.",
+                )
+                // Sin filtros el directorio de verdad está vacío: «Sin resultados» se leía como un fallo.
+                negocios.isEmpty() -> EstadoVacio(
+                    icono = Icons.Filled.Explore,
+                    titulo = "El directorio está creciendo",
+                    descripcion = "Aquí aparecerán los negocios que decidan mostrarse en Bijao. " +
+                        "Mientras tanto, tus tarjetas de sellos siguen en Beneficios.",
                 )
                 modoMapa -> MapaNegociosScreen(
                     negocios = negocios,
@@ -245,6 +319,7 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
+                        state = estadoLista,
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {

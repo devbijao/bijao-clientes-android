@@ -301,7 +301,13 @@ fun MiOpinion(negocioId: String, resenas: ResenasResponse, onCambio: suspend () 
             }
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    onClick = { escribiendo = false; error = null },
+                    // Cancelar descarta lo editado, como en iOS: al volver a abrir sale lo guardado.
+                    onClick = {
+                        escribiendo = false
+                        error = null
+                        nota = mia?.calificacion ?: 0
+                        texto = mia?.comentario.orEmpty()
+                    },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f).height(44.dp),
                 ) { Text("Cancelar") }

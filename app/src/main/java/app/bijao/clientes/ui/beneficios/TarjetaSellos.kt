@@ -69,11 +69,14 @@ private const val MAX_SELLOS = 20
 private val GIROS = listOf(-8f, 5f, -3f, 9f, -6f, 4f, -10f, 7f, -4f, 6f)
 private val LADO = 34.dp
 
-private enum class EstadoTarjeta { AGOTADA, COMPLETA, FALTA_UNO, MITAD, PROGRESO }
+private enum class EstadoTarjeta { AGOTADA, COMPLETA, REGALO, FALTA_UNO, MITAD, PROGRESO }
 
+/** Mismo orden que la web: una tarjeta de regalo nunca dice «¡Te falta 1!» ni
+ * «Vas a la mitad», que prometerían sellos que no se ganan comprando. */
 private fun estadoDe(t: Tarjeta) = when {
     t.agotada -> EstadoTarjeta.AGOTADA
     t.saldo >= t.meta -> EstadoTarjeta.COMPLETA
+    t.regalo -> EstadoTarjeta.REGALO
     t.faltan == 1 -> EstadoTarjeta.FALTA_UNO
     t.meta > 0 && t.saldo * 2 >= t.meta -> EstadoTarjeta.MITAD
     else -> EstadoTarjeta.PROGRESO
@@ -95,6 +98,9 @@ private fun Color.enGris(): Color {
  * Ya no hay botón «Canjear»: al completarla el premio llega solo a Bonos y la
  * tarjeta vuelve a empezar. Si el negocio se quedó sin premios (`agotada`),
  * queda llena, en gris y con telarañas, con una nota debajo.
+ *
+ * Una tarjeta de regalo de Bijao Staff (`regalo`) no suma con compras: lo dice
+ * la nota y la insignia es «Regalo».
  *
  * @param animarSellos cuántos de los últimos sellos entran cayendo.
  */
@@ -135,10 +141,14 @@ fun TarjetaSellos(
         }
     }
 
-    val nota = if (!tarjeta.aplicaCualquierCompra && !agotada) {
-        tarjeta.sumaCon?.takeIf { it.isNotEmpty() }?.let { "Suma con: ${FormatoBonos.enumerar(it)}" }
-            ?: "Solo suma con productos concretos. Pregunta en el negocio cuáles."
-    } else null
+    val nota = when {
+        agotada -> null
+        tarjeta.regalo -> "Regalo de ${tarjeta.negocio.nombre ?: "este negocio"}: no suma con compras."
+        !tarjeta.aplicaCualquierCompra ->
+            tarjeta.sumaCon?.takeIf { it.isNotEmpty() }?.let { "Suma con: ${FormatoBonos.enumerar(it)}" }
+                ?: "Solo suma con productos concretos. Pregunta en el negocio cuáles."
+        else -> null
+    }
 
     Column(modifier) {
         Box(
@@ -249,6 +259,7 @@ fun TarjetaSellos(
 private fun Insignia(estado: EstadoTarjeta) {
     val (texto, fondo, tinta) = when (estado) {
         EstadoTarjeta.COMPLETA -> Triple("¡Completa!", Color(0xFF00C853), Color.White)
+        EstadoTarjeta.REGALO -> Triple("Regalo", Color.White.copy(alpha = 0.2f), Color.White)
         EstadoTarjeta.FALTA_UNO -> Triple("¡Te falta 1!", Color(0xFFFF9F0A), Color(0xFF1D1A12))
         EstadoTarjeta.MITAD -> Triple("Vas a la mitad", Color.White.copy(alpha = 0.2f), Color.White)
         EstadoTarjeta.AGOTADA -> Triple("Agotada", Color.Black.copy(alpha = 0.45f), Color.White)

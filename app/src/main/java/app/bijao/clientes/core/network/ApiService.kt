@@ -126,6 +126,10 @@ interface ApiService {
     @PUT("api/app/negocios/{id}/resenas")
     suspend fun dejarResena(@Path("id") id: String, @Body body: DejarResenaInput): Response<MensajeResponse>
 
+    /** Borra la opinión propia; a diferencia del PUT, no exige una compra. */
+    @DELETE("api/app/negocios/{id}/resenas")
+    suspend fun borrarResena(@Path("id") id: String): Response<MensajeResponse>
+
     @GET("api/app/beneficios")
     suspend fun beneficios(): Response<BeneficiosResponse>
 

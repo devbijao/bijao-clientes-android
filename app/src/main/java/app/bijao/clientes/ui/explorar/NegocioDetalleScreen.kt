@@ -49,6 +49,7 @@ import app.bijao.clientes.core.ui.BotonFavorito
 import app.bijao.clientes.core.ui.Estrellas
 import app.bijao.clientes.ui.beneficios.TarjetaSellos
 import coil.compose.AsyncImage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Ficha de un negocio del directorio -- `GET /api/app/negocios/{id}`,
@@ -136,14 +137,13 @@ fun NegocioDetalleScreen(negocioId: String, onAtras: () -> Unit) {
                     item {
                         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                             ResumenResenas(r, onVerTodas = { mostrandoTodas = true })
-                            if (r.puedeResenar) {
-                                Spacer(Modifier.padding(top = 12.dp))
-                                FormularioResena(negocioId) {
-                                    scope.launch {
-                                        try {
-                                            resenasResp = ApiClient.service.resenas(negocioId).datoOLanzar()
-                                        } catch (e: Exception) { /* se queda con lo que había */ }
-                                    }
+                            Spacer(Modifier.padding(top = 12.dp))
+                            MiOpinion(negocioId, r) {
+                                try {
+                                    resenasResp = ApiClient.service.resenas(negocioId).datoOLanzar()
+                                } catch (e: Exception) {
+                                    if (e is CancellationException) throw e
+                                    // Se queda con lo que había: lo guardado ya está guardado.
                                 }
                             }
                         }

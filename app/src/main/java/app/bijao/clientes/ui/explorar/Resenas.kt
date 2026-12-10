@@ -1,5 +1,7 @@
 package app.bijao.clientes.ui.explorar
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,7 +23,10 @@ import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,10 +34,13 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,16 +49,21 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.bijao.clientes.core.models.DejarResenaInput
 import app.bijao.clientes.core.models.Resena
 import app.bijao.clientes.core.models.ResenasResponse
 import app.bijao.clientes.core.network.ApiClient
+import app.bijao.clientes.core.network.ApiException
 import app.bijao.clientes.core.network.datoOLanzar
 import app.bijao.clientes.core.pdf.formatearFecha
 import app.bijao.clientes.core.pdf.parsearISO
@@ -57,6 +71,7 @@ import app.bijao.clientes.core.ui.Estrellas
 import app.bijao.clientes.ui.reportar.ObjetoReporte
 import app.bijao.clientes.ui.reportar.ReportarSheet
 import coil.compose.AsyncImage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Solo el total: promedio, estrellas y "(n reseñas)", más el botón para ver
@@ -191,74 +206,157 @@ fun ResenaCard(resena: Resena, onReportar: (() -> Unit)? = null) {
     }
 }
 
-/** Solo aparece si `puedeResenar` -- el backend exige una compra en ese
- * negocio para habilitarlo. Equivalente de `FormularioResena` en iOS. */
+/**
+ * Tu opinión de un negocio: escribirla, editarla (viene prellenada) o borrarla.
+ * Espejo de `_componentes/Resenas.tsx` y de su gemelo en iOS; contrato
+ * `GET/PUT/DELETE /api/app/negocios/{id}/resenas`.
+ *
+ * Solo opina quien compró ahí, y eso lo decide el backend (`puede_resenar`; el
+ * PUT responde 403 sin compra). Con `mi_resena` se edita o se borra; borrar
+ * siempre se puede.
+ *
+ * @param onCambio recarga las reseñas después de publicar o borrar; no lanza.
+ */
 @Composable
-fun FormularioResena(negocioId: String, onGuardado: () -> Unit) {
-    var calificacion by remember { mutableIntStateOf(5) }
-    var comentario by remember { mutableStateOf("") }
-    var enviando by remember { mutableStateOf(false) }
-    var errorEnvio by remember { mutableStateOf<String?>(null) }
+fun MiOpinion(negocioId: String, resenas: ResenasResponse, onCambio: suspend () -> Unit) {
+    val mia = resenas.miResena
+    // Saveable para no perder lo escrito si la fila sale de pantalla al subir el
+    // teclado. Con `mia` como llave: al publicar o borrar, el formulario toma lo
+    // que quedó guardado.
+    var escribiendo by rememberSaveable { mutableStateOf(false) }
+    var nota by rememberSaveable(mia) { mutableIntStateOf(mia?.calificacion ?: 0) }
+    var texto by rememberSaveable(mia) { mutableStateOf(mia?.comentario.orEmpty()) }
+    var guardando by remember { mutableStateOf(false) }
+    var borrando by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text("Deja tu opinión", style = MaterialTheme.typography.labelLarge)
-            Row {
+    fun publicar() {
+        if (nota < 1) return
+        guardando = true
+        error = null
+        scope.launch {
+            try {
+                ApiClient.service.dejarResena(negocioId, DejarResenaInput(nota, texto.trim().ifEmpty { null })).datoOLanzar()
+                escribiendo = false
+                onCambio()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                // Lo escrito se conserva para reintentar. El 403 sin compra trae su `detail`.
+                error = (e as? ApiException)?.message ?: "No pudimos guardar tu opinión"
+            } finally {
+                guardando = false
+            }
+        }
+    }
+
+    fun borrar() {
+        borrando = true
+        error = null
+        scope.launch {
+            try {
+                ApiClient.service.borrarResena(negocioId).datoOLanzar()
+                nota = 0
+                texto = ""
+                escribiendo = false
+                onCambio()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                error = (e as? ApiException)?.message ?: "No pudimos eliminar tu opinión"
+            } finally {
+                borrando = false
+            }
+        }
+    }
+
+    when {
+        escribiendo -> Column(
+            Modifier.fillMaxWidth()
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+        ) {
+            Text("Tu calificación", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.padding(top = 4.dp)) {
                 for (i in 1..5) {
-                    IconButton(onClick = { calificacion = i }, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = { nota = i }, modifier = Modifier.size(40.dp)) {
                         Icon(
-                            if (i <= calificacion) Icons.Filled.Star else Icons.Filled.StarBorder,
+                            if (i <= nota) Icons.Filled.Star else Icons.Filled.StarBorder,
                             contentDescription = "$i estrella${if (i == 1) "" else "s"}",
-                            tint = androidx.compose.ui.graphics.Color(0xFFFFC107),
+                            tint = Color(0xFFFFC107),
+                            modifier = Modifier.size(28.dp),
                         )
                     }
                 }
             }
             OutlinedTextField(
-                value = comentario,
-                onValueChange = { comentario = it },
-                placeholder = { Text("Cuéntales a otros cómo te fue (opcional)") },
-                modifier = Modifier.fillMaxWidth(),
+                value = texto,
+                onValueChange = { texto = it.take(MAX_COMENTARIO) },
+                placeholder = { Text("¿Cómo te fue? (opcional)") },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
-            Spacer(Modifier.padding(top = 8.dp))
-            Button(
-                onClick = {
-                    enviando = true
-                    errorEnvio = null
-                    scope.launch {
-                        try {
-                            ApiClient.service.dejarResena(
-                                negocioId,
-                                DejarResenaInput(calificacion, comentario.ifBlank { null }),
-                            ).datoOLanzar()
-                            comentario = ""
-                            onGuardado()
-                        } catch (e: Exception) {
-                            // Lo escrito se conserva para reintentar, pero ya no se calla el
-                            // error: antes parecía publicada aunque el servidor la rechazara.
-                            errorEnvio = (e as? app.bijao.clientes.core.network.ApiException)?.message
-                                ?: "No pudimos publicar tu reseña. Inténtalo de nuevo."
-                        } finally {
-                            enviando = false
-                        }
-                    }
-                },
-                enabled = !enviando,
-            ) {
-                if (enviando) CircularProgressIndicator(modifier = Modifier.size(18.dp)) else Text("Publicar reseña")
-            }
-            errorEnvio?.let {
+            error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 6.dp))
+                    modifier = Modifier.padding(top = 8.dp))
+            }
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { escribiendo = false; error = null },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f).height(44.dp),
+                ) { Text("Cancelar") }
+                Button(
+                    onClick = ::publicar,
+                    enabled = nota >= 1 && !guardando,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f).height(44.dp),
+                ) {
+                    if (guardando) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text("Publicar", fontWeight = FontWeight.Bold)
+                }
+            }
+            if (mia != null) {
+                TextButton(
+                    onClick = ::borrar,
+                    enabled = !guardando && !borrando,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                ) {
+                    if (borrando) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+                    else Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (borrando) "Eliminando…" else "Eliminar mi opinión", fontSize = 13.sp)
+                }
             }
         }
+
+        resenas.puedeResenar || mia != null -> OutlinedButton(
+            onClick = { escribiendo = true },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) {
+            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(if (mia != null) "Editar mi opinión" else "Escribir una opinión", fontWeight = FontWeight.SemiBold)
+        }
+
+        // Se explica por qué no puede opinar: un botón ausente sin motivo se lee como un fallo.
+        else -> Text(
+            "Podrás opinar cuando compres aquí. Así las opiniones son de gente que de verdad vino.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
 }
+
+private const val MAX_COMENTARIO = 1000
 
 /** "Ver todas" desde la ficha -- arranca con lo ya cargado ahí para no
  * mostrar un spinner de entrada. Equivalente de `TodasResenasView.swift`. */

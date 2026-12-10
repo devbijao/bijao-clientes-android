@@ -39,6 +39,9 @@ data class Tarjeta(
     @SerialName("aplica_cualquier_compra") val aplicaCualquierCompra: Boolean = false,
     /** Productos (o «productos de X») con que suma una tarjeta condicionada. */
     @SerialName("suma_con") val sumaCon: List<String>? = null,
+    /** Tarjeta de regalo de Bijao Staff: no suma con compras, los sellos los
+     * asigna su equipo. Si no viene, cuenta como `false`. */
+    val regalo: Boolean = false,
     /** Cara de la tarjeta (hex); null = la de Bijao. */
     val color: String? = null,
     /** Uno de los 10 íconos fijos; null = sello genérico. */

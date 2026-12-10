@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -58,7 +59,7 @@ private const val VISIBLES = 5
 
 /**
  * Una tarjeta de sellos: la tarjeta, qué se gana y cuándo, cómo se suman
- * sellos y el historial («Tus sellos»). Espejo de
+ * sellos (o, si es de regalo, cómo funciona) y el historial («Tus sellos»). Espejo de
  * `beneficios/tarjetas/[id]/page.tsx` y de `TarjetaDetalleView` en iOS;
  * contrato `GET /api/app/beneficios/{id}`.
  */
@@ -113,6 +114,7 @@ private fun Contenido(d: TarjetaDetalle, logo: String?, verTodo: Boolean, onVerT
     val t = d.tarjeta
     val color = colorDeHex(t.color) ?: ColorTarjetaPorDefecto
     val faltan = maxOf(0, t.meta - t.saldo)
+    val negocio = t.negocio.nombre ?: "este negocio"
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -128,13 +130,19 @@ private fun Contenido(d: TarjetaDetalle, logo: String?, verTodo: Boolean, onVerT
                     }
                     Column(Modifier.padding(start = 14.dp)) {
                         Text(
-                            if (faltan == 0) "Tarjeta completa: ${t.textoPremio}"
-                            else "Con $faltan ${if (faltan == 1) "sello" else "sellos"} más: ${t.textoPremio}",
+                            when {
+                                faltan == 0 -> "Tarjeta completa: ${t.textoPremio}"
+                                t.regalo -> "Premio: ${t.textoPremio}"
+                                else -> "Con $faltan ${if (faltan == 1) "sello" else "sellos"} más: ${t.textoPremio}"
+                            },
                             fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 19.sp,
                         )
                         Text(
-                            if (faltan == 0) "Tu premio va camino a Bonos."
-                            else "Llega solo a tu billetera como voucher. Tendrás ${t.premioDias ?: 30} días para usarlo.",
+                            when {
+                                faltan == 0 -> "Tu premio va camino a Bonos."
+                                t.regalo -> "Llega a Bonos cuando $negocio te asigna la tarjeta. Tendrás ${t.premioDias ?: 30} días para usarlo."
+                                else -> "Llega solo a tu billetera como voucher. Tendrás ${t.premioDias ?: 30} días para usarlo."
+                            },
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -143,10 +151,17 @@ private fun Contenido(d: TarjetaDetalle, logo: String?, verTodo: Boolean, onVerT
         }
 
         Seccion {
-            Text("Cómo sumar sellos", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-            Paso("1", "Muestra tu código Bijao en caja antes de pagar.", color)
-            Paso("+1", "Cada compra suma 1 sello al cobrarla.", color)
-            Paso(null, condicion(t), color)
+            // Una tarjeta de regalo no suma con compras: no se explica cómo sumar.
+            if (t.regalo) {
+                Text("Cómo funciona", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                Paso(Icons.Outlined.CardGiftcard, "Es un regalo de $negocio: los sellos te los asigna su equipo, no se ganan con compras.", color)
+                Paso(Icons.Filled.Check, "Con la tarjeta completa, el premio pasa solo a Bonos.", color)
+            } else {
+                Text("Cómo sumar sellos", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                Paso("1", "Muestra tu código Bijao en caja antes de pagar.", color)
+                Paso("+1", "Cada compra suma 1 sello al cobrarla.", color)
+                Paso(Icons.Filled.Check, condicion(t), color)
+            }
         }
 
         Seccion {
@@ -162,15 +177,17 @@ private fun Contenido(d: TarjetaDetalle, logo: String?, verTodo: Boolean, onVerT
             } else {
                 val lista = if (verTodo) d.historial else d.historial.take(VISIBLES)
                 lista.forEachIndexed { i, m ->
-                    Movimiento(m, t.meta, color)
+                    Movimiento(m, t.meta, color, regaloDe = if (t.regalo) negocio else null)
                     if (i < lista.size - 1) HorizontalDivider()
                 }
             }
         }
 
-        Text("Al completar la tarjeta, el premio pasa a Bonos y empiezas una tarjeta nueva desde cero.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp))
+        if (!t.regalo) {
+            Text("Al completar la tarjeta, el premio pasa a Bonos y empiezas una tarjeta nueva desde cero.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp))
+        }
     }
 }
 
@@ -192,31 +209,39 @@ private fun Seccion(contenido: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** Marca redonda en el color de la tarjeta; `null` = un visto. */
+/** Marca redonda en el color de la tarjeta, con un texto («1», «+1») o un ícono. */
 @Composable
-private fun Marca(texto: String?, color: Color) {
+private fun Marca(color: Color, texto: String? = null, icono: ImageVector? = null) {
     Box(
         Modifier.defaultMinSize(26.dp, 26.dp).background(color.aclarado(0.12f), CircleShape).padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (texto == null) Icon(Icons.Filled.Check, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
-        else Text(texto, color = color, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+        if (icono != null) Icon(icono, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        else Text(texto ?: "", color = color, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
 @Composable
-private fun Paso(marca: String?, texto: String, color: Color) {
+private fun Paso(marca: String, texto: String, color: Color) = FilaPaso(texto) { Marca(color, texto = marca) }
+
+@Composable
+private fun Paso(marca: ImageVector, texto: String, color: Color) = FilaPaso(texto) { Marca(color, icono = marca) }
+
+@Composable
+private fun FilaPaso(texto: String, marca: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.Top) {
-        Marca(marca, color)
+        marca()
         Text(texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp, top = 3.dp))
     }
 }
 
+/** @param regaloDe el negocio, si es una tarjeta de regalo: su AJUSTE es «regalo de {negocio}». */
 @Composable
-private fun Movimiento(m: MovimientoTarjeta, meta: Int, color: Color) {
+private fun Movimiento(m: MovimientoTarjeta, meta: Int, color: Color, regaloDe: String?) {
     val detalle = when {
         m.tipo == "ACUMULACION" && (m.monto ?: 0.0) > 0 -> "compra de ${FormatoBonos.pesos(m.monto)}"
         m.tipo == "CANJE" -> "el premio pasó a Bonos"
+        m.tipo == "AJUSTE" && regaloDe != null -> "regalo de $regaloDe"
         else -> m.motivo.lowercase()
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -225,7 +250,7 @@ private fun Movimiento(m: MovimientoTarjeta, meta: Int, color: Color) {
                 Icon(Icons.Outlined.CardGiftcard, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
             }
         } else {
-            Marca(if (m.sellos > 0) "+${m.sellos}" else "${m.sellos}", color)
+            Marca(color, texto = if (m.sellos > 0) "+${m.sellos}" else "${m.sellos}")
         }
         Text(
             buildAnnotatedString {

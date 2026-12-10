@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -213,6 +214,16 @@ fun PerfilScreen(
                         modifier = Modifier.padding(horizontal = 32.dp, vertical = 6.dp),
                     )
                 }
+            }
+
+            // Lo que promete Bijao sobre los datos, justo antes de salir, como en la web.
+            Row(Modifier.padding(horizontal = 32.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = Color(0xFF00C853), modifier = Modifier.size(20.dp))
+                Text(
+                    "Ningún negocio ve tu actividad en otro negocio. Cada uno solo conoce tus compras con él.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 12.dp, top = 1.dp),
+                )
             }
 
             Grupo {

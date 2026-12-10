@@ -1,7 +1,10 @@
 package app.bijao.clientes.ui.perfil
 
 import androidx.compose.material.icons.filled.PhoneIphone
-import android.content.Context
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import app.bijao.clientes.core.auth.AuthManager
 import app.bijao.clientes.core.auth.ContactoRecordado
 import app.bijao.clientes.core.seguridad.BloqueoApp
+import app.bijao.clientes.core.push.PushAndroid
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.runtime.collectAsState
 import androidx.fragment.app.FragmentActivity
@@ -66,8 +70,6 @@ import app.bijao.clientes.core.ui.FotoPerfil
 import app.bijao.clientes.core.ui.PortadaPerfil
 import kotlinx.coroutines.launch
 
-private const val PREFS = "bijao_clientes"
-private const val CLAVE_NOTIFICACIONES = "notificaciones_activadas"
 private val ALTO_PORTADA = 210.dp
 private val TAMANO_FOTO = 116.dp
 
@@ -90,7 +92,6 @@ fun PerfilScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
     var miUsuario by remember { mutableStateOf(perfil.usuario) }
     LaunchedEffect(Unit) {
@@ -100,7 +101,12 @@ fun PerfilScreen(
             // Sin @ la fila de Contactos simplemente no lo muestra.
         }
     }
-    var notificacionesActivadas by remember { mutableStateOf(prefs.getBoolean(CLAVE_NOTIFICACIONES, true)) }
+    var notificacionesActivadas by remember { mutableStateOf(PushAndroid.activadas) }
+    // Encender el interruptor vuelve a pedir el permiso de Android 13+ (como en iOS);
+    // si ya estaba concedido, solo registra el token.
+    val pedirPermisoPush = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
+        if (concedido) scope.launch { PushAndroid.registrar() }
+    }
     var confirmandoBorrado by remember { mutableStateOf(false) }
     var borrando by remember { mutableStateOf(false) }
     var errorBorrado by remember { mutableStateOf<String?>(null) }
@@ -180,18 +186,26 @@ fun PerfilScreen(
                         Text("Promociones y novedades", modifier = Modifier.weight(1f).padding(start = 14.dp))
                         Switch(
                             checked = notificacionesActivadas,
-                            onCheckedChange = {
-                                notificacionesActivadas = it
-                                prefs.edit().putBoolean(CLAVE_NOTIFICACIONES, it).apply()
+                            onCheckedChange = { activo ->
+                                notificacionesActivadas = activo
+                                PushAndroid.activadas = activo
+                                when {
+                                    !activo -> scope.launch { PushAndroid.desregistrar() }
+                                    PushAndroid.necesitaPermiso() -> pedirPermisoPush.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    else -> scope.launch { PushAndroid.registrar() }
+                                }
                             },
                         )
                     }
                 }
-                Text(
-                    "El envío real de notificaciones llega con una fase siguiente.",
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 6.dp),
-                )
+                // Solo Android 13+ tiene permiso de notificaciones que pedir.
+                if (Build.VERSION.SDK_INT >= 33) {
+                    Text(
+                        "Te pedimos el permiso de notificaciones de Android.",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 32.dp, vertical = 6.dp),
+                    )
+                }
             }
 
             if (BloqueoApp.disponible(context)) {

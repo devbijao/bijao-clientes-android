@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,11 +46,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -58,6 +63,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.bijao.clientes.core.models.TarjetaContacto
 import app.bijao.clientes.core.models.TarjetaUpdateInput
 import app.bijao.clientes.core.network.ApiClient
@@ -92,6 +98,19 @@ private data class Valores(
             activa = if (activa == i.activa) null else activa,
         )
     }
+
+    /** Lo que muestra la vista previa mientras se escribe, sin esperar a guardar (`aPrevia`
+     * en la web): WhatsApp normalizado, enlaces con `https://` y los vacíos fuera. */
+    fun aPrevia(guardada: TarjetaContacto): TarjetaContacto {
+        fun texto(s: String) = s.trim().ifEmpty { null }
+        val wa = whatsappDigitos(whatsapp)
+        return guardada.copy(
+            handle = handle, nombre = texto(nombre), cargo = texto(cargo), empresa = texto(empresa),
+            empresaUrl = urlPrevia(empresaUrl), bio = texto(bio), whatsapp = wa, whatsappLegible = whatsappLegible(wa),
+            email = texto(email), web = urlPrevia(web), linkedin = urlPrevia(linkedin), instagram = urlPrevia(instagram),
+            activa = activa,
+        )
+    }
 }
 
 /**
@@ -113,6 +132,7 @@ fun MiTarjetaScreen(onAtras: () -> Unit) {
     var errorGuardar by remember { mutableStateOf<String?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
     var guardando by remember { mutableStateOf(false) }
+    var verPrevia by rememberSaveable { mutableStateOf(false) }
 
     suspend fun cargar() {
         error = null
@@ -174,6 +194,25 @@ fun MiTarjetaScreen(onAtras: () -> Unit) {
                     (errorGuardar ?: aviso)?.let {
                         Text(it, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall,
                             color = if (errorGuardar != null) MaterialTheme.colorScheme.error else Color(0xFF00A344))
+                    }
+
+                    // Cómo queda en bijao.app/p/<handle> con lo escrito, aunque no se haya
+                    // guardado. «Abrir» del QR sigue mostrando la publicada.
+                    Row(
+                        Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable(onClickLabel = if (verPrevia) "Ocultar la vista previa" else "Mostrar la vista previa") { verPrevia = !verPrevia }
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Ver cómo se ve", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp).rotate(if (verPrevia) 180f else 0f))
+                    }
+                    if (verPrevia) {
+                        Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
+                            MarcoTelefono { VistaTarjeta(v.aPrevia(t)) }
+                        }
                     }
 
                     Titulo("Tu enlace")

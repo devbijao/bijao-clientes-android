@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import app.bijao.clientes.core.auth.AuthManager
+import app.bijao.clientes.core.push.AvisosPush
 import app.bijao.clientes.ui.root.RootScreen
 import app.bijao.clientes.ui.theme.BijaoClientesTheme
 
@@ -30,7 +31,11 @@ class MainActivity : FragmentActivity() {
         completarOAuthSiAplica(intent)
         // Solo en el arranque "de verdad": al recrearse la Activity (rotar,
         // modo oscuro) llega el mismo intent y reabriría el evento.
-        if (savedInstanceState == null) EnlacesEntrantes.abrir(intent)
+        if (savedInstanceState == null) {
+            EnlacesEntrantes.abrir(intent)
+            // Tocar un push con la app cerrada (F5): abre su pantalla tras el login.
+            AvisosPush.abrir(intent)
+        }
         BloqueoApp.iniciar(this)
         setContent {
             BijaoClientesTheme {
@@ -72,6 +77,7 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         completarOAuthSiAplica(intent)
         EnlacesEntrantes.abrir(intent)
+        AvisosPush.abrir(intent)
     }
 
     private fun completarOAuthSiAplica(intent: Intent) {

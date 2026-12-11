@@ -5,6 +5,9 @@
     <!-- Ubicación aproximada: alcanza para resolver nombre de ciudad en el
          selector del Onboarding, no hace falta la fina (FINE). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Push (F5): desde Android 13 mostrar notificaciones pide permiso. Se pide al
+         abrir la app con «Promociones y novedades» encendido, como en iOS. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".BijaoClientesApp"
@@ -58,6 +61,32 @@
                 <data android:pathPrefix="/perfil/comunidad/" />
             </intent-filter>
         </activity>
+
+        <!-- Push de Android (F5, FCM). El token solo se genera con la persona dentro y
+             «Promociones y novedades» encendido (PushAndroid): sin esto Firebase crearía
+             un ID del dispositivo al abrir la app por primera vez. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <!-- El backend no manda canal ni ícono: estos son los que usa Android cuando
+             muestra él mismo el push con la app en segundo plano. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notificacion" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/bijao_azul" />
+
+        <service
+            android:name=".core.push.ServicioPush"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <!-- Para abrir/compartir la factura en PDF generada en el caché:
              content:// en vez de file://, obligatorio desde Android 7. -->

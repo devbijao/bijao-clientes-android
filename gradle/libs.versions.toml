@@ -17,6 +17,9 @@ mapsCompose = "9.0.0"
 playServicesMaps = "20.0.0"
 playServicesLocation = "21.4.0"
 biometric = "1.1.0"
+# Push de Android (F5): solo Messaging, sin Analytics ni otros SDK de Firebase.
+firebaseBom = "35.2.0"
+googleServices = "4.6.0"
 
 [libraries]
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
@@ -57,6 +60,9 @@ maps-compose = { group = "com.google.maps.android", name = "maps-compose", versi
 play-services-maps = { group = "com.google.android.gms", name = "play-services-maps", version.ref = "playServicesMaps" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 # Sin plugin "kotlin-android" aparte -- AGP 9 trae Kotlin integrado
@@ -64,3 +70,5 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 # separado. Los compañeros (compose, serialization) sí se siguen aplicando.
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+# Lee app/google-services.json (proyecto Firebase de BIJAO SAS, compartido con Negocios).
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }

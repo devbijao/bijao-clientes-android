@@ -68,6 +68,7 @@ import app.bijao.clientes.core.models.RecurrenteWallet
 import app.bijao.clientes.core.models.RecurrentesResponse
 import app.bijao.clientes.core.models.WalletResponse
 import kotlinx.serialization.json.JsonObject
+import app.bijao.clientes.core.push.RegistroFcm
 import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -90,6 +91,15 @@ import retrofit2.http.Query
 interface ApiService {
     @GET("api/app/perfil")
     suspend fun perfil(): Response<Envelope<Perfil>>
+
+    /** Push de Android (F5): el token de FCM de este teléfono, gemelo de `/push/apns/registrar`. */
+    @POST("api/app/push/fcm/registrar")
+    suspend fun registrarFcm(@Body body: RegistroFcm): Response<JsonObject>
+
+    /** Al apagar «Promociones y novedades», cerrar sesión o eliminar la cuenta. El token va
+     * en la URL, no en el cuerpo (`desregistrar_fcm` en el backend). */
+    @DELETE("api/app/push/fcm/registrar")
+    suspend fun desregistrarFcm(@Query("token") token: String): Response<JsonObject>
 
     @POST("api/app/registro")
     suspend fun registrar(@Body body: RegistroInput): Response<RegistroResponse>

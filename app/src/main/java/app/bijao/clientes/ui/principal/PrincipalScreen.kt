@@ -1,5 +1,10 @@
 package app.bijao.clientes.ui.principal
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CardGiftcard
@@ -18,7 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -31,6 +41,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.bijao.clientes.EnlacesEntrantes
+import app.bijao.clientes.core.AppConfig
+import app.bijao.clientes.core.models.Notificacion
+import app.bijao.clientes.core.push.AvisosPush
+import app.bijao.clientes.core.push.PushAndroid
+import app.bijao.clientes.core.seguridad.BloqueoApp
+import kotlinx.coroutines.launch
 import app.bijao.clientes.ui.beneficios.BeneficiosScreen
 import app.bijao.clientes.ui.comunidad.ComunidadScreen
 import app.bijao.clientes.ui.comunidad.EventoComunidadScreen
@@ -115,6 +131,46 @@ fun PrincipalScreen(
         navController.navigate("comunidad")
         navController.navigate("comunidad/$slug")
         EnlacesEntrantes.consumirEventoComunidad()
+    }
+
+    // Push (F5). Al abrir la app con «Promociones y novedades» encendido se pide el
+    // permiso de Android 13+ (una vez, como iOS) y se registra el token. Espera a que
+    // se quite el bloqueo con huella, para no tapar el diálogo del sistema.
+    val contexto = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pedirPermisoPush = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
+        if (concedido) scope.launch { PushAndroid.registrar() }
+    }
+    val bloqueada by BloqueoApp.bloqueada.collectAsState()
+    var pushListo by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(bloqueada) {
+        if (bloqueada || pushListo) return@LaunchedEffect
+        pushListo = true
+        // El DELETE que no se pudo confirmar al cerrar sesión, con el interruptor como esté.
+        PushAndroid.reintentarBorrado()
+        if (PushAndroid.pedirAlAbrir()) pedirPermisoPush.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else PushAndroid.registrar()
+    }
+
+    // Tocar un push abre su pantalla con el mismo mapa que la bandeja de avisos; sin
+    // enlace (o con uno que la app no conoce), Inicio.
+    val avisoPendiente by AvisosPush.pendiente.collectAsState()
+    LaunchedEffect(avisoPendiente) {
+        val enlace = avisoPendiente ?: return@LaunchedEffect
+        AvisosPush.consumir()
+        val aviso = Notificacion(id = "", enlace = enlace.ifBlank { null })
+        when {
+            aviso.compraId != null -> navController.navigate("compra/${aviso.compraId}")
+            aviso.calificarId != null -> navController.navigate("calificar/${aviso.calificarId}")
+            aviso.bonoId != null -> navController.navigate("bono/${aviso.bonoId}")
+            aviso.esBeneficios -> irAPestana("beneficios")
+            aviso.creditoPublicId != null -> navController.navigate("credito/${aviso.creditoPublicId}")
+            aviso.esContactos -> navController.navigate("contactos")
+            aviso.cuentaDivididaCodigo != null -> contexto.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("${AppConfig.CLIENTES_WEB_BASE_URL}/dividir/${aviso.cuentaDivididaCodigo}")),
+            )
+            else -> irAPestana("inicio")
+        }
     }
 
     Scaffold(

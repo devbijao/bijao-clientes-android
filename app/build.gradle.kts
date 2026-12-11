@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.google.services)
 }
 
 // Maps API key: `secrets.properties` (gitignorado, con la key real) pisa a
@@ -134,4 +135,11 @@ dependencies {
 
     // Generador de QR de identidad (Fase A4, §1.2) -- equivalente de EFQRCode en iOS.
     implementation(libs.zxing.core)
+
+    // Push de Android (F5 de MDs/plan_apps_release_b15_vc16.md): SOLO Firebase Messaging, con
+    // su BoM. Nada de Analytics ni de otro SDK de Firebase, para que la ficha de «Seguridad de
+    // los datos» de Play cambie lo mínimo. El `default_web_client_id` que genera el plugin no
+    // se usa: el login con Google va por Supabase en el navegador.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 }

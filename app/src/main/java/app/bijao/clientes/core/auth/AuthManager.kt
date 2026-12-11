@@ -5,6 +5,7 @@ import app.bijao.clientes.core.AppConfig
 import app.bijao.clientes.core.models.PedirCodigoInput
 import app.bijao.clientes.core.network.ApiClient
 import app.bijao.clientes.core.network.datoOLanzar
+import app.bijao.clientes.core.push.PushAndroid
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.ExternalAuthAction
 import io.github.jan.supabase.auth.FlowType
@@ -113,7 +114,12 @@ object AuthManager {
         client.handleDeeplinks(intent, onError = onError)
     }
 
+    /** Antes de cerrar la sesión se borra el token de push (F5): el DELETE necesita
+     * la sesión, y así un aviso de esta cuenta no le llega a la próxima que entre en
+     * el mismo teléfono. Espera al backend 4 s como mucho (ver `PushAndroid.desregistrar`).
+     * Lo usan «Cerrar sesión» y «Eliminar mi cuenta». */
     suspend fun salir() {
+        PushAndroid.desregistrar()
         auth.signOut()
     }
 

@@ -17,7 +17,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -36,8 +38,9 @@ data class RegistroFcm(val token: String)
  *   Firebase está apagada en el manifiesto, así que antes de eso no se crea ningún
  *   ID del dispositivo.
  * - **Cuándo se borra:** al apagar el interruptor, al cerrar sesión y al eliminar la
- *   cuenta (`DELETE /push/fcm/registrar?token=`), y también en Firebase, para que un
- *   push viejo no llegue a otra cuenta que entre en el mismo teléfono.
+ *   cuenta (`DELETE /push/fcm/registrar?token=`, con un tope de 4 s). Si el backend no
+ *   lo confirma, se borra en Firebase y el DELETE se reintenta al entrar la próxima
+ *   cuenta (ver [desregistrar]).
  * - **Al abrir la app** se vuelve a registrar: el backend actualiza `ultimo_uso_at` y,
  *   si Firebase rotó el token sin que la app estuviera viva, queda el nuevo.
  */
@@ -49,8 +52,13 @@ object PushAndroid {
     private const val PREFS = "bijao_clientes"
     private const val CLAVE_ACTIVADAS = "notificaciones_activadas"
     private const val CLAVE_TOKEN = "fcm_token"
+    /** Token cuyo DELETE no se confirmó al cerrar sesión: se reintenta al entrar. */
+    private const val CLAVE_POR_BORRAR = "fcm_token_por_borrar"
     private const val CLAVE_PERMISO_PEDIDO = "permiso_notificaciones_pedido"
     private const val TAG = "Push"
+
+    /** Lo más que «Cerrar sesión» espera al backend para borrar el token, como iOS. */
+    private const val TOPE_DELETE_MS = 4_000L
 
     private lateinit var app: Context
     private val prefs get() = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -115,30 +123,53 @@ object PushAndroid {
     }
 
     /**
-     * Deja de recibir push en este teléfono. Va ANTES de cerrar la sesión: el DELETE
-     * necesita el token de acceso. Si el backend no responde (sin red, cuenta ya
-     * borrada), igual se borra el token en Firebase: el siguiente envío a ese token
-     * vuelve como no registrado y el backend lo poda.
+     * Deja de recibir push de esta cuenta en este teléfono (mismo criterio que ios#37).
+     * Va ANTES de cerrar la sesión, porque el DELETE necesita el token de acceso, y
+     * espera como mucho [TOPE_DELETE_MS]: «Cerrar sesión» no se queda colgado sin red.
+     *
+     * - Si el backend confirma el DELETE, el token se olvida y sigue vivo en Firebase:
+     *   la próxima cuenta que entre lo vuelve a registrar a su nombre.
+     * - Si no lo confirma (sin red, el tope, la cuenta ya borrada), el token queda
+     *   pendiente para [reintentarBorrado] y se borra en Firebase, para que el teléfono
+     *   deje de recibir los push de la cuenta que salió. La próxima cuenta recibe un token
+     *   nuevo de `getToken()`.
      */
     suspend fun desregistrar() {
-        val token = prefs.getString(CLAVE_TOKEN, null)
-        if (token != null && AuthManager.accessToken != null) {
+        val token = prefs.getString(CLAVE_TOKEN, null) ?: return
+        FirebaseMessaging.getInstance().isAutoInitEnabled = false
+        prefs.edit().remove(CLAVE_TOKEN).apply()
+        if (borrarEnBackend(token)) return
+        prefs.edit().putString(CLAVE_POR_BORRAR, token).apply()
+        alcance.launch {
             try {
-                ApiClient.service.desregistrarFcm(token).datoOLanzar()
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Log.w(TAG, "No se pudo borrar el token en el backend", e)
-            }
-        }
-        if (token != null) {
-            try {
-                FirebaseMessaging.getInstance().apply { isAutoInitEnabled = false }.deleteToken().esperar()
+                FirebaseMessaging.getInstance().deleteToken().esperar()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(TAG, "No se pudo borrar el token en Firebase", e)
             }
         }
-        prefs.edit().remove(CLAVE_TOKEN).apply()
+    }
+
+    /** Al entrar una cuenta (desde `PrincipalScreen`, con el interruptor encendido o
+     * apagado): reintenta el DELETE que [desregistrar] no pudo confirmar. */
+    suspend fun reintentarBorrado() {
+        val pendiente = prefs.getString(CLAVE_POR_BORRAR, null) ?: return
+        if (borrarEnBackend(pendiente)) prefs.edit().remove(CLAVE_POR_BORRAR).apply()
+    }
+
+    /** `true` solo si el backend confirmó el DELETE dentro del tope. */
+    private suspend fun borrarEnBackend(token: String): Boolean {
+        if (AuthManager.accessToken == null) return false
+        return try {
+            withTimeoutOrNull(TOPE_DELETE_MS) {
+                ApiClient.service.desregistrarFcm(token).datoOLanzar()
+                true
+            } ?: false
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "No se pudo borrar el token en el backend", e)
+            false
+        }
     }
 }
 

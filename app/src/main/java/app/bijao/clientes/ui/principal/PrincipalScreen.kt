@@ -146,6 +146,8 @@ fun PrincipalScreen(
     LaunchedEffect(bloqueada) {
         if (bloqueada || pushListo) return@LaunchedEffect
         pushListo = true
+        // El DELETE que no se pudo confirmar al cerrar sesión, con el interruptor como esté.
+        PushAndroid.reintentarBorrado()
         if (PushAndroid.pedirAlAbrir()) pedirPermisoPush.launch(Manifest.permission.POST_NOTIFICATIONS)
         else PushAndroid.registrar()
     }

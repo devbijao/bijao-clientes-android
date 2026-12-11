@@ -116,7 +116,8 @@ object AuthManager {
 
     /** Antes de cerrar la sesión se borra el token de push (F5): el DELETE necesita
      * la sesión, y así un aviso de esta cuenta no le llega a la próxima que entre en
-     * el mismo teléfono. Lo usan «Cerrar sesión» y «Eliminar mi cuenta». */
+     * el mismo teléfono. Espera al backend 4 s como mucho (ver `PushAndroid.desregistrar`).
+     * Lo usan «Cerrar sesión» y «Eliminar mi cuenta». */
     suspend fun salir() {
         PushAndroid.desregistrar()
         auth.signOut()

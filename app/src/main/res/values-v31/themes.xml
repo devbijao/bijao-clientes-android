@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash del sistema (Android 12+): el ícono navideño sobre el mismo azul. Solo release/1.1 (hasta el 6-ene). -->
+    <style name="Theme.BijaoClientes" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>
+    </style>
+</resources>

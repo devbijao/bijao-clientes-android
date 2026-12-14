@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash del sistema (Android 12+) en modo oscuro: el mismo azul que en claro. Solo release/1.1 (hasta el 6-ene). -->
+    <style name="Theme.BijaoClientes" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>
+    </style>
+</resources>

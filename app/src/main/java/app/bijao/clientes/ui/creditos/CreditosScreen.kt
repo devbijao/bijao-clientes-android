@@ -96,6 +96,12 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
     // «Cómo te avisamos» vive aquí y no en la sección: así no se pierde al cambiar de pestaña.
     val preferencias = remember { EstadoPreferenciasCobro() }
     LaunchedEffect(pestana) { if (pestana == "PENDIENTE") preferencias.cargar() }
+    // Si Mis créditos abrió sin red, «Cómo te avisamos» también falló: se pide de nuevo.
+    // En la web no hace falta porque la sección carga sola cuando aparece.
+    fun reintentar() {
+        scope.launch { cargar() }
+        if (pestana == "PENDIENTE") scope.launch { preferencias.cargar() }
+    }
     var verificando by remember { mutableStateOf(false) }
     if (verificando) {
         VerificarCelularSheet(
@@ -126,7 +132,7 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
             when {
                 verificado == null && error != null -> ErrorConReintentar(
                     mensaje = error ?: "",
-                    onReintentar = { scope.launch { cargar() } },
+                    onReintentar = ::reintentar,
                     modifier = Modifier.fillMaxSize(),
                 )
                 verificado == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -151,7 +157,7 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
                             if (error != null) {
                                 ErrorConReintentar(
                                     mensaje = error ?: "",
-                                    onReintentar = { scope.launch { cargar() } },
+                                    onReintentar = ::reintentar,
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
                                 )
                             } else {

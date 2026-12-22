@@ -1,12 +1,14 @@
 package app.bijao.clientes.core.auth
 
 import io.github.jan.supabase.auth.SessionManager
+import io.github.jan.supabase.auth.exception.NoSessionFoundException
 import io.github.jan.supabase.auth.user.UserSession
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.fail
 import org.junit.Test
 import java.util.Base64
 
@@ -33,11 +35,15 @@ class SesionCifradaTest {
         }
     }
 
-    /** Hace de `SettingsSessionManager`: la sesión en claro que dejaba la vc16. */
+    /** Hace de `SettingsSessionManager`: la sesión en claro de las versiones anteriores. */
     private class ViejaFalsa(var sesion: UserSession? = null) : SessionManager {
+        var fallaAlBorrar = false
         override suspend fun saveSession(session: UserSession) { sesion = session }
-        override suspend fun loadSession() = sesion
-        override suspend fun deleteSession() { sesion = null }
+        override suspend fun loadSession() = sesion ?: throw NoSessionFoundException()
+        override suspend fun deleteSession() {
+            check(!fallaAlBorrar) { "No se pudo borrar" }
+            sesion = null
+        }
     }
 
     private val almacen = AlmacenFalso()
@@ -67,7 +73,7 @@ class SesionCifradaTest {
     }
 
     @Test
-    fun `migra la sesion en claro de la vc16 sin pedir login`() = runBlocking {
+    fun `migra la sesion en claro sin pedir login`() = runBlocking {
         vieja.sesion = sesion
 
         assertMisma(sesion, gestor.loadSession())
@@ -79,8 +85,13 @@ class SesionCifradaTest {
     }
 
     @Test
-    fun `sin sesion guardada devuelve null`() = runBlocking {
-        assertNull(gestor.loadSession())
+    fun `sin sesion guardada lanza NoSessionFoundException como pide el SDK`() = runBlocking {
+        try {
+            gestor.loadSession()
+            fail("Debía lanzar NoSessionFoundException")
+        } catch (_: NoSessionFoundException) {
+        }
+        assertNull(gestor.loadSessionOrNull())
         assertNull(almacen.valor)
     }
 
@@ -88,7 +99,7 @@ class SesionCifradaTest {
     fun `si no se puede descifrar la sesion queda cerrada sin crash`() = runBlocking {
         almacen.valor = "otra-llave"
 
-        assertNull(gestor.loadSession())
+        assertNull(gestor.loadSessionOrNull())
         assertNull("Se borra lo que no se pudo descifrar", almacen.valor)
     }
 
@@ -109,6 +120,21 @@ class SesionCifradaTest {
     }
 
     @Test
+    fun `si la migracion fallo el primer guardado cifrado borra la vieja`() = runBlocking {
+        vieja.sesion = sesion
+        cifrador.falla = true
+        assertMisma(sesion, gestor.loadSession())
+
+        // En la misma ejecución el SDK renueva el token y esta vez sí se puede cifrar.
+        cifrador.falla = false
+        val renovada = sesion.copy(accessToken = "token-nuevo")
+        gestor.saveSession(renovada)
+
+        assertNull("No queda nada en claro con el refresh token rotado", vieja.sesion)
+        assertMisma(renovada, gestor.loadSession())
+    }
+
+    @Test
     fun `guardar cifra y borrar limpia la cifrada y la vieja`() = runBlocking {
         gestor.saveSession(sesion)
         assertSinTextoEnClaro()
@@ -118,7 +144,7 @@ class SesionCifradaTest {
         gestor.deleteSession()
         assertNull(almacen.valor)
         assertNull(vieja.sesion)
-        assertNull(gestor.loadSession())
+        assertNull(gestor.loadSessionOrNull())
     }
 
     @Test
@@ -130,5 +156,14 @@ class SesionCifradaTest {
 
         assertNull("Lo anterior trae un refresh token rotado: se borra", almacen.valor)
         assertNull(vieja.sesion)
+    }
+
+    @Test
+    fun `si borrar la vieja falla la sesion igual carga`() = runBlocking {
+        vieja.sesion = sesion
+        vieja.fallaAlBorrar = true
+
+        assertMisma(sesion, gestor.loadSession())
+        assertSinTextoEnClaro()
     }
 }

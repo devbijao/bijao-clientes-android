@@ -93,6 +93,9 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
         }
     }
     LaunchedEffect(pestana) { cargar() }
+    // «Cómo te avisamos» vive aquí y no en la sección: así no se pierde al cambiar de pestaña.
+    val preferencias = remember { EstadoPreferenciasCobro() }
+    LaunchedEffect(pestana) { if (pestana == "PENDIENTE") preferencias.cargar() }
     var verificando by remember { mutableStateOf(false) }
     if (verificando) {
         VerificarCelularSheet(
@@ -102,6 +105,7 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
                 // Lo guardado decía «sin verificar» en las dos pestañas.
                 porPestana = emptyMap()
                 scope.launch { cargar() }
+                scope.launch { preferencias.cargar() }
             },
             onCerrar = { verificando = false },
         )
@@ -183,7 +187,13 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
                     }
 
                     if (pestana == "PENDIENTE" && l.data.isNotEmpty()) {
-                        item { PreferenciasCobro(modifier = Modifier.padding(top = 10.dp)) }
+                        item {
+                            PreferenciasCobro(
+                                estado = preferencias,
+                                onGuardar = { f, canales, noContactar -> scope.launch { preferencias.guardar(f, canales, noContactar) } },
+                                modifier = Modifier.padding(top = 10.dp),
+                            )
+                        }
                     }
                 }
             }

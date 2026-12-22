@@ -31,7 +31,13 @@ object ApiClient {
 
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(authInterceptor)
-        .addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BASIC))
+        .addInterceptor(
+            HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BASIC
+                // El DELETE del push lleva el token de FCM en la query: que no quede en el logcat.
+                redactQueryParams("token")
+            },
+        )
         .build()
 
     val service: ApiService by lazy {

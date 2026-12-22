@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "130745918012",
+    "project_id": "bijao-495220",
+    "storage_bucket": "bijao-495220.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:130745918012:android:f94d1a9620ca51f402d939",
+        "android_client_info": {
+          "package_name": "app.bijao.clientes"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "130745918012-78b3dh6icd4hquj3th9p6rcgc4ts6hfa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBvAof9DGgxmMkeEIvVR75gzB_862yWvnI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "130745918012-78b3dh6icd4hquj3th9p6rcgc4ts6hfa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:130745918012:android:886b532696acc17302d939",
+        "android_client_info": {
+          "package_name": "app.bijao.negocios"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "130745918012-78b3dh6icd4hquj3th9p6rcgc4ts6hfa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBvAof9DGgxmMkeEIvVR75gzB_862yWvnI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "130745918012-78b3dh6icd4hquj3th9p6rcgc4ts6hfa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

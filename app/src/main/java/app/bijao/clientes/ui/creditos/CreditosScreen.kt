@@ -55,6 +55,7 @@ import app.bijao.clientes.core.network.ApiClient
 import app.bijao.clientes.core.network.datoOLanzar
 import app.bijao.clientes.core.ui.ColorExito
 import app.bijao.clientes.ui.explorar.EstadoVacio
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -69,27 +70,37 @@ import kotlinx.coroutines.launch
 @Composable
 fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
     var pestana by remember { mutableStateOf("PENDIENTE") }
-    var lista by remember { mutableStateOf<ListaCreditos?>(null) }
+    // Lo último que llegó de CADA pestaña. Antes había una sola lista: al cambiar de
+    // pestaña se seguía viendo la de la otra hasta que llegaba la respuesta, y entonces
+    // todo cambiaba de golpe. Ahora una pestaña sin cargar muestra el indicador, una ya
+    // cargada se ve al instante (y se refresca), y una respuesta que llega tarde solo
+    // actualiza su propia pestaña.
+    var porPestana by remember { mutableStateOf(mapOf<String, ListaCreditos>()) }
     var error by remember { mutableStateOf<String?>(null) }
-    var cargando by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
 
     suspend fun cargar() {
-        cargando = lista == null
+        val pedida = pestana
         error = null
         try {
-            lista = ApiClient.service.creditos(pestana).datoOLanzar()
+            val respuesta = ApiClient.service.creditos(pedida).datoOLanzar()
+            porPestana = porPestana + (pedida to respuesta)
         } catch (e: Exception) {
-            error = "No pudimos cargar tus créditos."
+            if (e is CancellationException) throw e
+            if (pedida == pestana) error = "No pudimos cargar tus créditos."
         }
-        cargando = false
     }
     LaunchedEffect(pestana) { cargar() }
     var verificando by remember { mutableStateOf(false) }
     if (verificando) {
         VerificarCelularSheet(
             celularInicial = null,
-            onListo = { _, _ -> verificando = false; scope.launch { cargar() } },
+            onListo = { _, _ ->
+                verificando = false
+                // Lo guardado decía «sin verificar» en las dos pestañas.
+                porPestana = emptyMap()
+                scope.launch { cargar() }
+            },
             onCerrar = { verificando = false },
         )
     }
@@ -103,12 +114,14 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            val l = lista
+            val l = porPestana[pestana]
+            // Si el celular está verificado no depende de la pestaña: sirve la de cualquiera.
+            val verificado = (l ?: porPestana.values.firstOrNull())?.celularVerificado
             when {
-                cargando && l == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                error != null && l == null -> EstadoVacio(icono = Icons.Filled.WifiOff, titulo = "No pudimos cargar tus créditos", descripcion = error ?: "")
-                l != null && !l.celularVerificado -> SinVerificar { verificando = true }
-                l != null -> LazyColumn(
+                verificado == null && error != null -> EstadoVacio(icono = Icons.Filled.WifiOff, titulo = "No pudimos cargar tus créditos", descripcion = error ?: "")
+                verificado == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                !verificado -> SinVerificar { verificando = true }
+                else -> LazyColumn(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
@@ -120,6 +133,20 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
                                 }
                             }
                         }
+                    }
+
+                    if (l == null) {
+                        // Esta pestaña todavía no llega: nunca la lista de la otra.
+                        item {
+                            if (error != null) {
+                                EstadoVacio(icono = Icons.Filled.WifiOff, titulo = "No pudimos cargar tus créditos", descripcion = error ?: "")
+                            } else {
+                                Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
+                            }
+                        }
+                        return@LazyColumn
                     }
 
                     if (pestana == "PENDIENTE" && l.data.isNotEmpty()) {

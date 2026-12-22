@@ -42,8 +42,8 @@ android {
         // trae notification channels / adaptive icons nativos.
         minSdk = 26
         targetSdk = 37
-        versionCode = 16
-        versionName = "1.1.0"
+        versionCode = 17
+        versionName = "1.2.0"
         // Símbolos de las librerías nativas (solo trae libandroidx.graphics.path.so de
         // Compose) dentro del AAB: quita la advertencia de Play «sin símbolos de depuración».
         // Necesita el NDK instalado (Android Studio › SDK Manager › NDK); sin él, Gradle

@@ -17,11 +17,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,33 +28,39 @@ import app.bijao.clientes.core.models.PreferenciaCobro
 import app.bijao.clientes.core.models.PreferenciaCobroInput
 import app.bijao.clientes.core.network.ApiClient
 import app.bijao.clientes.core.network.datoOLanzar
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 private val NOMBRE = mapOf("APP" to "En esta app", "EMAIL" to "Por correo", "SMS" to "Por SMS")
 private val ORDEN = listOf("APP", "EMAIL", "SMS")
 
 /**
- * "Cómo te avisamos": la persona decide por qué canales cada negocio puede
- * recordarle sus pagos (app, correo, SMS), o pide no ser contactada.
- * Contrapeso de los recordatorios (Ley 2300 de 2023, Art. 2): lo que elige
- * aquí manda sobre lo que el negocio haya declarado. Espejo de
- * `PreferenciasCobro.tsx`. Si la lista llega vacía no se pinta nada.
+ * Lo de «Cómo te avisamos», guardado en Mis créditos y no dentro de la sección.
+ * Antes la sección cargaba sola al aparecer, y como vive en un ítem de la lista se
+ * destruía al pasar a «Pagados» (o al salir de la pantalla con el scroll): al volver se
+ * pedía de nuevo y aparecía tarde, abajo. Ahora lo pide Mis créditos cada vez que está
+ * en «Activos» y después de verificar el celular, y se conserva lo último que llegó: al
+ * volver se ve al instante y se refresca. Mismo criterio que ios#46.
  */
-@Composable
-fun PreferenciasCobro(modifier: Modifier = Modifier) {
-    val scope = rememberCoroutineScope()
-    var filas by remember { mutableStateOf<List<PreferenciaCobro>?>(null) }
-    var canalesConEnvio by remember { mutableStateOf(listOf("APP")) }
-    var trabajando by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+@Stable
+class EstadoPreferenciasCobro {
+    var filas by mutableStateOf<List<PreferenciaCobro>?>(null)
+        private set
+    var canalesConEnvio by mutableStateOf(listOf("APP"))
+        private set
+    var trabajando by mutableStateOf<String?>(null)
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
 
-    LaunchedEffect(Unit) {
+    suspend fun cargar() {
         try {
             val r = ApiClient.service.preferenciasCobro().datoOLanzar()
             filas = r.data
             canalesConEnvio = r.canalesConEnvio
         } catch (e: Exception) {
-            filas = emptyList()
+            if (e is CancellationException) throw e
+            // Si falla, se queda lo que ya había; sin nada, la sección no se pinta.
+            if (filas == null) filas = emptyList()
         }
     }
 
@@ -67,12 +71,31 @@ fun PreferenciasCobro(modifier: Modifier = Modifier) {
             val r = ApiClient.service.guardarPreferenciaCobro(f.negocio.id, PreferenciaCobroInput(canales, noContactar)).datoOLanzar()
             filas = filas?.map { if (it.negocio.id == f.negocio.id) r.data else it }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             error = "No pudimos guardar el cambio."
+        } finally {
+            trabajando = null
         }
-        trabajando = null
     }
+}
 
-    val lista = filas
+/**
+ * "Cómo te avisamos": la persona decide por qué canales cada negocio puede
+ * recordarle sus pagos (app, correo, SMS), o pide no ser contactada.
+ * Contrapeso de los recordatorios (Ley 2300 de 2023, Art. 2): lo que elige
+ * aquí manda sobre lo que el negocio haya declarado. Espejo de
+ * `PreferenciasCobro.tsx`. Si la lista llega vacía no se pinta nada.
+ *
+ * [onGuardar] lo lanza Mis créditos en su propio alcance, para que un guardado no se
+ * corte si la sección sale de pantalla.
+ */
+@Composable
+fun PreferenciasCobro(
+    estado: EstadoPreferenciasCobro,
+    onGuardar: (PreferenciaCobro, List<String>, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val lista = estado.filas
     if (lista.isNullOrEmpty()) return
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -87,15 +110,15 @@ fun PreferenciasCobro(modifier: Modifier = Modifier) {
 
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column {
-                lista.forEachIndexed { i, f ->
+                lista.forEach { f ->
                     FilaPreferencia(
-                        f = f, canalesConEnvio = canalesConEnvio, ocupado = trabajando == f.negocio.id,
-                        onGuardar = { canales, noContactar -> scope.launch { guardar(f, canales, noContactar) } },
+                        f = f, canalesConEnvio = estado.canalesConEnvio, ocupado = estado.trabajando == f.negocio.id,
+                        onGuardar = { canales, noContactar -> onGuardar(f, canales, noContactar) },
                     )
                 }
             }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall) }
+        estado.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall) }
     }
 }
 

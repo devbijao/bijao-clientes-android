@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,6 +32,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +52,7 @@ import app.bijao.clientes.core.models.CreditoApp
 import app.bijao.clientes.core.models.ListaCreditos
 import app.bijao.clientes.core.models.ResumenCreditos
 import app.bijao.clientes.core.network.ApiClient
+import app.bijao.clientes.core.network.ApiException
 import app.bijao.clientes.core.network.datoOLanzar
 import app.bijao.clientes.core.ui.ColorExito
 import app.bijao.clientes.ui.explorar.EstadoVacio
@@ -87,7 +88,8 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
             porPestana = porPestana + (pedida to respuesta)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            if (pedida == pestana) error = "No pudimos cargar tus créditos."
+            // Como la web: el mensaje del servidor si lo hay; si no (sin red), el genérico.
+            if (pedida == pestana) error = (e as? ApiException)?.message ?: "No pudimos cargar tus créditos"
         }
     }
     LaunchedEffect(pestana) { cargar() }
@@ -118,7 +120,11 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
             // Si el celular está verificado no depende de la pestaña: sirve la de cualquiera.
             val verificado = (l ?: porPestana.values.firstOrNull())?.celularVerificado
             when {
-                verificado == null && error != null -> EstadoVacio(icono = Icons.Filled.WifiOff, titulo = "No pudimos cargar tus créditos", descripcion = error ?: "")
+                verificado == null && error != null -> ErrorConReintentar(
+                    mensaje = error ?: "",
+                    onReintentar = { scope.launch { cargar() } },
+                    modifier = Modifier.fillMaxSize(),
+                )
                 verificado == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 !verificado -> SinVerificar { verificando = true }
                 else -> LazyColumn(
@@ -139,7 +145,11 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
                         // Esta pestaña todavía no llega: nunca la lista de la otra.
                         item {
                             if (error != null) {
-                                EstadoVacio(icono = Icons.Filled.WifiOff, titulo = "No pudimos cargar tus créditos", descripcion = error ?: "")
+                                ErrorConReintentar(
+                                    mensaje = error ?: "",
+                                    onReintentar = { scope.launch { cargar() } },
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                                )
                             } else {
                                 Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
                                     CircularProgressIndicator()
@@ -177,6 +187,26 @@ fun CreditosScreen(onAtras: () -> Unit, onCreditoClick: (String) -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** El error de la web (`creditos/page.tsx`): el mensaje y, debajo, «Reintentar» como enlace. */
+@Composable
+private fun ErrorConReintentar(mensaje: String, onReintentar: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            mensaje,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        TextButton(onClick = onReintentar) {
+            Text("Reintentar", fontWeight = FontWeight.SemiBold)
         }
     }
 }

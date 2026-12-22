@@ -1,6 +1,7 @@
 package app.bijao.clientes.core.auth
 
 import android.content.Intent
+import app.bijao.clientes.BijaoClientesApp
 import app.bijao.clientes.core.AppConfig
 import app.bijao.clientes.core.models.PedirCodigoInput
 import app.bijao.clientes.core.network.ApiClient
@@ -9,7 +10,6 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.ExternalAuthAction
 import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.OtpType
-import io.github.jan.supabase.auth.SettingsSessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -23,16 +23,14 @@ import kotlinx.coroutines.flow.StateFlow
  * iOS: OTP por SMS (Colombia) y código por correo. Equivalente directo de
  * `AuthManager.swift` en bijao-clientes-ios.
  *
- * `SettingsSessionManager()` persiste la sesión entre aperturas de la app
- * (SharedPreferences por debajo) -- el equivalente funcional del Keychain
- * que usa iOS, aunque sin cifrado adicional todavía; endurecer con
- * `EncryptedSharedPreferences` queda pendiente para una pasada de seguridad,
- * no bloquea el arranque.
+ * [SesionCifrada] persiste la sesión entre aperturas de la app, cifrada con una
+ * llave del Android Keystore -- el equivalente del Keychain que usa iOS. La sesión
+ * en claro que dejaba `SettingsSessionManager` hasta la vc16 se migra sola.
  */
 object AuthManager {
     val client = createSupabaseClient(AppConfig.SUPABASE_URL, AppConfig.SUPABASE_ANON_KEY) {
         install(Auth) {
-            sessionManager = SettingsSessionManager()
+            sessionManager = SesionCifrada.crear(BijaoClientesApp.contexto)
             // `scheme`/`host` arman el redirect por defecto (`bijaoclientes://auth-callback`)
             // que usa cualquier `signInWith` de un OAuthProvider -- mismo valor que
             // `AppConfig.oauthRedirectURL` en iOS. PKCE (no el implícito por defecto

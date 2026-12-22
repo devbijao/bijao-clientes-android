@@ -134,4 +134,7 @@ dependencies {
 
     // Generador de QR de identidad (Fase A4, §1.2) -- equivalente de EFQRCode en iOS.
     implementation(libs.zxing.core)
+
+    // Pruebas en la JVM (la migración de la sesión cifrada).
+    testImplementation(libs.junit)
 }

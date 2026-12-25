@@ -71,7 +71,7 @@ val ColorAvisoComunidad = Color(0xFFF57C00)
 val AzulMioComunidad = Color(0xFF006EE6)
 
 /**
- * Perfil › Comunidad: los eventos en vivo y aquellos en los que participé.
+ * Perfil › Eventos en vivo: los eventos en vivo y aquellos en los que participé.
  * Espejo de `perfil/comunidad/page.tsx` en la web y de `ComunidadView.swift`
  * en iOS (D15 de MDs/plan_comunidad.md).
  */

@@ -172,7 +172,8 @@ fun PerfilScreen(
                 Separador()
                 Fila("Mis créditos", Icons.Filled.CreditCard, Color(0xFF34C759), onClick = onVerCreditos)
                 Separador()
-                Fila("Comunidad", Icons.Filled.Groups, Color(0xFFAF52DE), onClick = onVerComunidad)
+                // «Eventos en vivo», como la web (C2); la pantalla sigue titulándose «Comunidad», como su h1 en la web.
+                Fila("Eventos en vivo", Icons.Filled.Groups, Color(0xFFAF52DE), onClick = onVerComunidad)
                 Separador()
                 Fila("Contactos", Icons.Filled.People, Color(0xFF007AFF), detalle = miUsuario?.let { "@$it" }, onClick = onVerContactos)
                 Separador()

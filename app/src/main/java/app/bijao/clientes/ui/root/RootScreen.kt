@@ -29,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.bijao.clientes.BijaoClientesApp
 import app.bijao.clientes.core.auth.AuthManager
+import app.bijao.clientes.core.widget.borrarWidget
 import app.bijao.clientes.core.models.Perfil
 import app.bijao.clientes.core.network.ApiClient
 import app.bijao.clientes.ui.login.LoginScreen
@@ -70,7 +72,11 @@ fun RootScreen() {
     LaunchedEffect(sessionStatus, intento) {
         when (sessionStatus) {
             is SessionStatus.Initializing -> if (pantalla != Pantalla.PRINCIPAL) pantalla = Pantalla.CARGANDO
-            is SessionStatus.NotAuthenticated -> pantalla = Pantalla.LOGIN
+            is SessionStatus.NotAuthenticated -> {
+                pantalla = Pantalla.LOGIN
+                // Cerró sesión (o la perdió): el widget no sigue mostrando la tarjeta de esa cuenta.
+                borrarWidget(BijaoClientesApp.contexto)
+            }
             // Sin red al renovar: la sesión sigue guardada y Supabase reintenta solo.
             is SessionStatus.RefreshFailure -> falla()
             is SessionStatus.Authenticated -> {

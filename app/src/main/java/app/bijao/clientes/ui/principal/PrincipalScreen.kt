@@ -41,7 +41,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.bijao.clientes.EnlacesEntrantes
+import app.bijao.clientes.BijaoClientesApp
 import app.bijao.clientes.core.AppConfig
+import app.bijao.clientes.core.widget.refrescarWidget
 import app.bijao.clientes.core.models.Notificacion
 import app.bijao.clientes.core.push.AvisosPush
 import app.bijao.clientes.core.push.PushAndroid
@@ -151,6 +153,10 @@ fun PrincipalScreen(
         if (PushAndroid.pedirAlAbrir()) pedirPermisoPush.launch(Manifest.permission.POST_NOTIFICATIONS)
         else PushAndroid.registrar()
     }
+
+    // Widget «Tus sellos Bijao»: datos frescos una vez al abrir, aunque la persona no entre
+    // a Beneficios (como RootView en iOS). Solo si tiene el widget puesto.
+    LaunchedEffect(Unit) { refrescarWidget(BijaoClientesApp.contexto) }
 
     // Tocar un push abre su pantalla con el mismo mapa que la bandeja de avisos; sin
     // enlace (o con uno que la app no conoce), Inicio.

@@ -39,6 +39,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import app.bijao.clientes.BijaoClientesApp
+import app.bijao.clientes.core.widget.actualizarWidgetBeneficios
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -160,6 +162,10 @@ fun BeneficiosScreen(
 
         premios = bonos.filter { it.origen == "FIDELIDAD" && it.estaActivo && it.tarjeta != null }
             .sortedByDescending { it.emitidoAt ?: "" }
+
+        // Widget «Tus sellos Bijao», con las tarjetas recién cargadas. Si no cargaron (sin
+        // red), el widget se queda como estaba.
+        if (errorTarjetas == null) actualizarWidgetBeneficios(BijaoClientesApp.contexto, tarjetas, bonos)
 
         if (pestana == null) pestana = if (bonos.isEmpty()) Pestana.TARJETAS else Pestana.BONOS
         ceremoniaRevisada = false

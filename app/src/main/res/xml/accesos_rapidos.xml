@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Acceso al mantener presionado el ícono de la app («Mi código en un toque»). Tiene
-     el mismo texto y destino que el de iOS; la ruta la resuelve
+<!-- Accesos al mantener presionado el ícono de la app («Mi código en un toque»). Tienen
+     el mismo orden, textos y destinos que los de iOS; la ruta la resuelve
      core/accesos/AccesosRapidos.kt. targetPackage va fijo porque las builds no usan
      applicationIdSuffix. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
@@ -12,6 +12,28 @@
         android:shortcutLongLabel="@string/acceso_mi_codigo">
         <intent
             android:action="app.bijao.clientes.accion.MI_CODIGO"
+            android:targetPackage="app.bijao.clientes"
+            android:targetClass="app.bijao.clientes.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="mis_bonos"
+        android:enabled="true"
+        android:icon="@drawable/ic_acceso_bonos"
+        android:shortcutShortLabel="@string/acceso_mis_bonos"
+        android:shortcutLongLabel="@string/acceso_mis_bonos">
+        <intent
+            android:action="app.bijao.clientes.accion.MIS_BONOS"
+            android:targetPackage="app.bijao.clientes"
+            android:targetClass="app.bijao.clientes.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="cerca_de_mi"
+        android:enabled="true"
+        android:icon="@drawable/ic_acceso_cerca"
+        android:shortcutShortLabel="@string/acceso_cerca"
+        android:shortcutLongLabel="@string/acceso_cerca">
+        <intent
+            android:action="app.bijao.clientes.accion.CERCA_DE_MI"
             android:targetPackage="app.bijao.clientes"
             android:targetClass="app.bijao.clientes.MainActivity" />
     </shortcut>

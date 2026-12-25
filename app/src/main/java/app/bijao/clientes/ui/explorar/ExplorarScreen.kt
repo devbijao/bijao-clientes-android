@@ -44,6 +44,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import app.bijao.clientes.core.accesos.AccesosRapidos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -161,6 +163,30 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
         }
     }
 
+    // «Usar mi ubicación actual»: ordena la lista por cercanía (no cuenta como filtro).
+    fun usarMiUbicacion() {
+        val concedido = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        if (concedido) {
+            scope.launch {
+                pidiendoUbicacion = true
+                obtenerUbicacionActual(context)?.let { lat = it.latitude; lng = it.longitude }
+                pidiendoUbicacion = false
+            }
+        } else {
+            permisoLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+    }
+
+    // «Cerca de mí» desde el ícono de la app: la lista, ordenada por cercanía, como iOS.
+    val acceso by AccesosRapidos.enPantalla.collectAsState()
+    LaunchedEffect(acceso) {
+        if (acceso == AccesosRapidos.Destino.CERCA && AccesosRapidos.tomar(context, AccesosRapidos.Destino.CERCA)) {
+            modoMapa = false
+            usarMiUbicacion()
+        }
+    }
+
     LaunchedEffect(Unit) {
         try {
             val r = ApiClient.service.categorias().datoOLanzar()
@@ -195,19 +221,7 @@ fun ExplorarScreen(onNegocioClick: (String) -> Unit) {
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = {
-                val concedido = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                    PackageManager.PERMISSION_GRANTED
-                if (concedido) {
-                    scope.launch {
-                        pidiendoUbicacion = true
-                        obtenerUbicacionActual(context)?.let { lat = it.latitude; lng = it.longitude }
-                        pidiendoUbicacion = false
-                    }
-                } else {
-                    permisoLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                }
-            }) {
+            IconButton(onClick = ::usarMiUbicacion) {
                 if (pidiendoUbicacion) CircularProgressIndicator(modifier = Modifier.size(20.dp))
                 else Icon(Icons.Filled.LocationOn, contentDescription = "Usar mi ubicación actual")
             }

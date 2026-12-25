@@ -2,7 +2,9 @@
 <resources>
     <string name="app_name">Bijao Clientes</string>
 
-    <!-- «Mi código en un toque»: acceso del ícono y tile de Ajustes rápidos. El mismo
-         texto que iOS. -->
+    <!-- «Mi código en un toque»: accesos del ícono y tile de Ajustes rápidos. Los mismos
+         textos que iOS. -->
     <string name="acceso_mi_codigo">Mi código</string>
+    <string name="acceso_mis_bonos">Mis bonos</string>
+    <string name="acceso_cerca">Cerca de mí</string>
 </resources>

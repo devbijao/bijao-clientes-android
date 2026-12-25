@@ -39,6 +39,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import app.bijao.clientes.core.accesos.AccesosRapidos
 import app.bijao.clientes.BijaoClientesApp
 import app.bijao.clientes.core.widget.actualizarWidgetBeneficios
 import androidx.compose.runtime.getValue
@@ -183,6 +185,15 @@ fun BeneficiosScreen(
 
     LaunchedEffect(Unit) { cargar() }
     LaunchedEffect(pestana) { if (pestana == Pestana.TARJETAS) revisarCeremonia() }
+
+    // «Mis bonos» desde el ícono de la app: la pestaña Bonos aunque esté vacía, como iOS.
+    val acceso by AccesosRapidos.enPantalla.collectAsState()
+    val contextoAcceso = LocalContext.current
+    LaunchedEffect(acceso) {
+        if (acceso == AccesosRapidos.Destino.BONOS && AccesosRapidos.tomar(contextoAcceso, AccesosRapidos.Destino.BONOS)) {
+            pestana = Pestana.BONOS
+        }
+    }
 
     ceremonia?.let { (tarjeta, bono) ->
         CeremoniaPremio(

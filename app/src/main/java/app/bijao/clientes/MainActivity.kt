@@ -17,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import app.bijao.clientes.core.accesos.AccesosRapidos
 import app.bijao.clientes.core.auth.AuthManager
 import app.bijao.clientes.core.push.AvisosPush
 import app.bijao.clientes.ui.root.RootScreen
@@ -35,6 +36,8 @@ class MainActivity : FragmentActivity() {
             EnlacesEntrantes.abrir(intent)
             // Tocar un push con la app cerrada (F5): abre su pantalla tras el login.
             AvisosPush.abrir(intent)
+            // Acceso del ícono o tile «Mi código» con la app cerrada.
+            AccesosRapidos.abrir(intent)
         }
         BloqueoApp.iniciar(this)
         setContent {
@@ -78,6 +81,7 @@ class MainActivity : FragmentActivity() {
         completarOAuthSiAplica(intent)
         EnlacesEntrantes.abrir(intent)
         AvisosPush.abrir(intent)
+        AccesosRapidos.abrir(intent)
     }
 
     private fun completarOAuthSiAplica(intent: Intent) {

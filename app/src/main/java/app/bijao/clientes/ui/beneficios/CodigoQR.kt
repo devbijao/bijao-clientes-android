@@ -14,6 +14,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
@@ -66,7 +68,13 @@ private const val MODULOS_FINDER = 7
  * cuando Inicio empezó a cubrir esto, igual que en iOS.
  */
 @Composable
-fun CodigoQR(modifier: Modifier = Modifier) {
+fun CodigoQR(
+    modifier: Modifier = Modifier,
+    /** Si la pantalla está al brillo máximo (lo maneja Inicio con `BrilloMaximo`). */
+    brilloAlto: Boolean = false,
+    /** Tocar el QR sube o restaura el brillo; null = el QR no se puede tocar. */
+    onAlternarBrillo: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tokenTexto by remember { mutableStateOf<String?>(null) }
@@ -145,13 +153,22 @@ fun CodigoQR(modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .size(240.dp)
-                    .background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(20.dp)),
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(androidx.compose.ui.graphics.Color.White)
+                    .then(
+                        // Sin texto visible, como en iOS: TalkBack lee «Presiona dos veces
+                        // para subir el brillo».
+                        if (onAlternarBrillo != null && bitmap != null) Modifier.clickable(
+                            onClickLabel = if (brilloAlto) "restaurar el brillo" else "subir el brillo",
+                            onClick = onAlternarBrillo,
+                        ) else Modifier,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 when {
                     bitmap != null -> Image(
                         bitmap = bitmap!!.asImageBitmap(),
-                        contentDescription = "Código QR",
+                        contentDescription = "Tu código QR",
                         modifier = Modifier.size(200.dp),
                     )
                     error != null -> EstadoVacio(

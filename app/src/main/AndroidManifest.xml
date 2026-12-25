@@ -63,7 +63,24 @@
                 <data android:pathPrefix="/comunidad/" />
                 <data android:pathPrefix="/perfil/comunidad/" />
             </intent-filter>
+
+            <!-- «Mi código en un toque»: accesos al mantener presionado el ícono. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/accesos_rapidos" />
         </activity>
+
+        <!-- Tile «Mi código» de Ajustes rápidos (core/accesos/TileMiCodigo.kt). -->
+        <service
+            android:name=".core.accesos.TileMiCodigo"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_codigo"
+            android:label="@string/acceso_mi_codigo"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- Push de Android (F5, FCM). El token solo se genera con la persona dentro y
              «Promociones y novedades» encendido (PushAndroid): sin esto Firebase crearía

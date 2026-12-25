@@ -6,7 +6,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.bijao.clientes.core.accesos.AccesosRapidos
 import app.bijao.clientes.core.models.CompraPorCalificar
+import app.bijao.clientes.core.ui.BrilloMaximo
+import androidx.compose.runtime.collectAsState
 import app.bijao.clientes.core.network.datoOLanzar
 import app.bijao.clientes.ui.calificar.PorCalificarSeccion
 import kotlinx.coroutines.CancellationException
@@ -45,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -89,6 +93,19 @@ fun InicioScreen(
     }
     var mostrarToastVinculados by remember { mutableStateOf(negociosVinculadosAlRegistrarse > 0) }
 
+    // Brillo al máximo para el lector de caja, igual que iOS. Sube al llegar por «Mi código»
+    // (acceso del ícono o tile) o al tocar el QR. Se restaura al volver a tocarlo, al salir
+    // de Inicio o al ir a segundo plano. Abrir la app normal no lo sube.
+    var brilloAlto by remember { mutableStateOf(false) }
+    val acceso by AccesosRapidos.enPantalla.collectAsState()
+    val contexto = LocalContext.current
+    LaunchedEffect(acceso) {
+        if (acceso == AccesosRapidos.Destino.CODIGO && AccesosRapidos.tomar(contexto, AccesosRapidos.Destino.CODIGO)) {
+            brilloAlto = true
+        }
+    }
+    BrilloMaximo(activo = brilloAlto, onApagar = { brilloAlto = false })
+
     LaunchedEffect(Unit) {
         sinLeer = try {
             ApiClient.service.notificaciones(limite = 20).body()?.sinLeer ?: 0
@@ -118,7 +135,7 @@ fun InicioScreen(
                 Atajos(onDividirCuenta = onDividirCuenta, onVerWallet = onVerWallet)
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Muestra este código en caja", style = MaterialTheme.typography.titleMedium)
-                    CodigoQR()
+                    CodigoQR(brilloAlto = brilloAlto, onAlternarBrillo = { brilloAlto = !brilloAlto })
                 }
                 PorCalificarSeccion(porCalificar, onCalificar)
             }
@@ -139,7 +156,7 @@ fun InicioScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Muestra este código en caja", style = MaterialTheme.typography.titleMedium)
-                CodigoQR()
+                CodigoQR(brilloAlto = brilloAlto, onAlternarBrillo = { brilloAlto = !brilloAlto })
             }
 
             Spacer(Modifier.weight(1.6f))

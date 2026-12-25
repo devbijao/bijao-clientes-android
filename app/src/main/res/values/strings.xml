@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Bijao Clientes</string>
+
+    <!-- «Mi código en un toque»: acceso del ícono y tile de Ajustes rápidos. El mismo
+         texto que iOS. -->
+    <string name="acceso_mi_codigo">Mi código</string>
 </resources>

@@ -43,6 +43,7 @@ import androidx.navigation.navArgument
 import app.bijao.clientes.EnlacesEntrantes
 import app.bijao.clientes.BijaoClientesApp
 import app.bijao.clientes.core.AppConfig
+import app.bijao.clientes.core.accesos.AccesosRapidos
 import app.bijao.clientes.core.widget.refrescarWidget
 import app.bijao.clientes.core.models.Notificacion
 import app.bijao.clientes.core.push.AvisosPush
@@ -157,6 +158,21 @@ fun PrincipalScreen(
     // Widget «Tus sellos Bijao»: datos frescos una vez al abrir, aunque la persona no entre
     // a Beneficios (como RootView en iOS). Solo si tiene el widget puesto.
     LaunchedEffect(Unit) { refrescarWidget(BijaoClientesApp.contexto) }
+
+    // «Mi código en un toque» (acceso del ícono y tile de Ajustes rápidos), igual que
+    // iOS. Va después del login y de la huella. La pestaña de destino termina el trabajo:
+    // Inicio sube el brillo.
+    val acceso by AccesosRapidos.pendiente.collectAsState()
+    LaunchedEffect(acceso, bloqueada) {
+        if (acceso == null || bloqueada) return@LaunchedEffect
+        val destino = AccesosRapidos.tomarPendiente(contexto) ?: return@LaunchedEffect
+        irAPestana(
+            when (destino) {
+                AccesosRapidos.Destino.CODIGO -> "inicio"
+            },
+        )
+        AccesosRapidos.llegar(destino)
+    }
 
     // Tocar un push abre su pantalla con el mismo mapa que la bandeja de avisos; sin
     // enlace (o con uno que la app no conoce), Inicio.

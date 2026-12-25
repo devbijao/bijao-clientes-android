@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Acceso al mantener presionado el ícono de la app («Mi código en un toque»). Tiene
+     el mismo texto y destino que el de iOS; la ruta la resuelve
+     core/accesos/AccesosRapidos.kt. targetPackage va fijo porque las builds no usan
+     applicationIdSuffix. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="mi_codigo"
+        android:enabled="true"
+        android:icon="@drawable/ic_acceso_codigo"
+        android:shortcutShortLabel="@string/acceso_mi_codigo"
+        android:shortcutLongLabel="@string/acceso_mi_codigo">
+        <intent
+            android:action="app.bijao.clientes.accion.MI_CODIGO"
+            android:targetPackage="app.bijao.clientes"
+            android:targetClass="app.bijao.clientes.MainActivity" />
+    </shortcut>
+</shortcuts>

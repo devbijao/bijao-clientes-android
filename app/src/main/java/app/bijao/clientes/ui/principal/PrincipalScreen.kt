@@ -159,9 +159,9 @@ fun PrincipalScreen(
     // a Beneficios (como RootView en iOS). Solo si tiene el widget puesto.
     LaunchedEffect(Unit) { refrescarWidget(BijaoClientesApp.contexto) }
 
-    // «Mi código en un toque» (acceso del ícono y tile de Ajustes rápidos), igual que
+    // «Mi código en un toque» (accesos del ícono y tile de Ajustes rápidos), igual que
     // iOS. Va después del login y de la huella. La pestaña de destino termina el trabajo:
-    // Inicio sube el brillo.
+    // Inicio sube el brillo, Beneficios abre Bonos y Explorar pide la ubicación.
     val acceso by AccesosRapidos.pendiente.collectAsState()
     LaunchedEffect(acceso, bloqueada) {
         if (acceso == null || bloqueada) return@LaunchedEffect
@@ -169,6 +169,8 @@ fun PrincipalScreen(
         irAPestana(
             when (destino) {
                 AccesosRapidos.Destino.CODIGO -> "inicio"
+                AccesosRapidos.Destino.BONOS -> "beneficios"
+                AccesosRapidos.Destino.CERCA -> "explorar"
             },
         )
         AccesosRapidos.llegar(destino)

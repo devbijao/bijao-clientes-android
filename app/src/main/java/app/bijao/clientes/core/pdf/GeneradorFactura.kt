@@ -38,6 +38,7 @@ fun generarFacturaPDF(detalle: CompraDetalle): ByteArray {
     val paintSubtitulo = Paint().apply { textSize = 16f; color = Color.BLACK; isAntiAlias = true }
     val paintSeccion = Paint(paintNegrita).apply { textSize = 14f }
     val paintTotal = Paint().apply { textSize = 16f; color = AZUL_BIJAO; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true }
+    val paintIncluye = Paint().apply { textSize = 10f; color = Color.rgb(110, 110, 115); isAntiAlias = true }
 
     fun escribir(texto: String, paint: Paint, salto: Float) {
         canvas.drawText(texto, MARGEN, y, paint)
@@ -57,7 +58,20 @@ fun generarFacturaPDF(detalle: CompraDetalle): ByteArray {
     detalle.items.forEach { item ->
         val nombre = item.nombre ?: "Producto"
         val linea = "$nombre  —  ${"%.0f".format(item.cantidad)} × ${formatoCOP(item.precioUnitario)}"
-        escribir(linea, paintNormal, 20f)
+        val incluye = item.adicionales?.incluye
+        if (incluye == null) {
+            escribir(linea, paintNormal, 20f)
+        } else {
+            // «Arma tu precio» (C1): «Incluye: …» debajo del producto, cortado por palabras.
+            escribir(linea, paintNormal, 15f)
+            // Espacios duros para que «2 × Perla» no se parta y el « · » quede al final del renglón.
+            val texto = "Incluye: " + incluye.replace(" × ", "\u00A0×\u00A0").replace(" · ", "\u00A0· ")
+            renglones(texto, paintIncluye, ANCHO_CARTA - 2 * MARGEN - SANGRIA).forEach { renglon ->
+                canvas.drawText(renglon, MARGEN + SANGRIA, y, paintIncluye)
+                y += 13f
+            }
+            y += 7f
+        }
     }
     y += 16f
 
@@ -73,6 +87,25 @@ fun generarFacturaPDF(detalle: CompraDetalle): ByteArray {
     documento.writeTo(salida)
     documento.close()
     return salida.toByteArray()
+}
+
+private const val SANGRIA = 12f
+
+/** Corta [texto] por palabras para que cada renglón quepa en [ancho] puntos. */
+private fun renglones(texto: String, paint: Paint, ancho: Float): List<String> {
+    val salida = mutableListOf<String>()
+    var actual = ""
+    for (palabra in texto.split(' ')) {
+        val prueba = if (actual.isEmpty()) palabra else "$actual $palabra"
+        if (actual.isNotEmpty() && paint.measureText(prueba) > ancho) {
+            salida += actual
+            actual = palabra
+        } else {
+            actual = prueba
+        }
+    }
+    if (actual.isNotEmpty()) salida += actual
+    return salida
 }
 
 private fun formatoCOP(valor: Double): String =

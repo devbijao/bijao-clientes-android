@@ -109,7 +109,17 @@ fun CompraDetalleScreen(compraId: String, onAtras: () -> Unit) {
                             Text("Productos", style = MaterialTheme.typography.titleSmall)
                             detalle!!.items.forEach { item ->
                                 Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                                    Text(item.nombre ?: "Producto", modifier = Modifier.weight(1f))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(item.nombre ?: "Producto")
+                                        // «Arma tu precio» (C1): lo que incluye la línea, como la web.
+                                        item.adicionales?.incluye?.let { incluye ->
+                                            Text(
+                                                "Incluye: $incluye",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
                                     Text(
                                         "${"%.0f".format(item.cantidad)} × ${formatoCOP(item.precioUnitario)}",
                                         style = MaterialTheme.typography.bodySmall,

@@ -30,8 +30,34 @@ data class HistorialResponse(val data: List<Compra>, val total: Int = 0)
 data class ItemCompra(
     val nombre: String? = null,
     val cantidad: Double,
+    /** Ya trae el total armado: base + adicionales. */
     @SerialName("precio_unitario") val precioUnitario: Double,
     val descuento: Double = 0.0,
+    /** «Arma tu precio»: solo viene en las líneas que tienen adicionales. */
+    val adicionales: AdicionalesLinea? = null,
+)
+
+/**
+ * Los adicionales de una línea (§14 de `MDs/contrato_apps_negocios.md`):
+ * `{base, items: [{nombre, grupo, cantidad, precio, precio_lista, minutos}]}`. La app
+ * solo muestra qué incluye: el precio de la línea ya los suma, así que no hay
+ * «Precio base».
+ */
+@Serializable
+data class AdicionalesLinea(val items: List<AdicionalCompra> = emptyList()) {
+    /** «Mediano · Francesa · 2 × Perla»; null si no hay nada que mostrar. */
+    val incluye: String?
+        get() = items.mapNotNull { a ->
+            val nombre = a.nombre?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            // La cantidad sin decimales, como iOS y como la cantidad de la línea.
+            if (a.cantidad > 1) "${"%.0f".format(a.cantidad)} × $nombre" else nombre
+        }.joinToString(" · ").ifEmpty { null }
+}
+
+@Serializable
+data class AdicionalCompra(
+    val nombre: String? = null,
+    val cantidad: Double = 1.0,
 )
 
 @Serializable

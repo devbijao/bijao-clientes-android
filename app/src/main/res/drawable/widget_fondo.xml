@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cara del widget; WidgetTarjeta la pinta con el color de la tarjeta (setColorFilter). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#1A5FC4" />
+    <corners android:radius="@dimen/widget_radio" />
+</shape>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget «Tus sellos Bijao»: los mismos textos que el de iOS. -->
+    <string name="widget_nombre">Tus sellos Bijao</string>
+    <string name="widget_descripcion">La tarjeta más cerca del premio, o el premio que ya ganaste.</string>
+    <string name="widget_ejemplo_negocio">Tu negocio favorito</string>
+    <string name="widget_ejemplo_premio">Tu próxima recompensa</string>
+    <string name="widget_ejemplo_faltan">Te faltan 2 sellos</string>
+    <string name="widget_premio_listo">Ábrelo en Bonos</string>
+    <string name="widget_vacio">Abre Bijao para ver tus sellos</string>
+
+    <dimen name="widget_radio">16dp</dimen>
+
+    <style name="WidgetPunto">
+        <item name="android:layout_width">8dp</item>
+        <item name="android:layout_height">8dp</item>
+        <item name="android:layout_marginEnd">5dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:src">@drawable/widget_punto_vacio</item>
+    </style>
+</resources>

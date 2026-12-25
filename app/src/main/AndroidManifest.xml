@@ -91,6 +91,19 @@
             </intent-filter>
         </service>
 
+        <!-- Widget «Tus sellos Bijao» de la pantalla de inicio (core/widget/WidgetTarjeta.kt). -->
+        <receiver
+            android:name=".core.widget.WidgetTarjeta"
+            android:exported="false"
+            android:label="@string/widget_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tarjeta_info" />
+        </receiver>
+
         <!-- Para abrir/compartir la factura en PDF generada en el caché:
              content:// en vez de file://, obligatorio desde Android 7. -->
         <provider

@@ -46,8 +46,10 @@ class MainActivity : FragmentActivity() {
                     val bloqueada by BloqueoApp.bloqueada.collectAsState()
                     val activado by BloqueoApp.activado.collectAsState()
                     val sesion by AuthManager.sessionStatus.collectAsState()
-                    val conSesion = sesion is SessionStatus.Authenticated
-                    LaunchedEffect(conSesion) { if (!conSesion && sesion !is SessionStatus.Initializing) BloqueoApp.sinSesion() }
+                    // Solo «sin sesión» quita el bloqueo. Mientras la sesión carga o no se
+                    // puede renovar (sin red), sigue guardada y la app sigue bloqueada.
+                    val sinSesion = sesion is SessionStatus.NotAuthenticated
+                    LaunchedEffect(sinSesion, bloqueada) { if (sinSesion && bloqueada) BloqueoApp.sinSesion() }
                     // Con el bloqueo activo, la miniatura del selector de apps no
                     // muestra saldos ni contactos (Android 13+).
                     LaunchedEffect(activado) {
@@ -55,7 +57,7 @@ class MainActivity : FragmentActivity() {
                     }
                     Box(Modifier.fillMaxSize()) {
                         RootScreen()
-                        if (conSesion && bloqueada) PantallaBloqueo()
+                        if (bloqueada && !sinSesion) PantallaBloqueo(pedirHuella = sesion !is SessionStatus.Initializing)
                     }
                 }
             }

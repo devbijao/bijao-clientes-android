@@ -118,11 +118,17 @@ fun PrincipalScreen(
     val rutaActual = backStackEntry?.destination?.route
     val bordeTabs = MaterialTheme.colorScheme.outline
 
+    // Con el bloqueo con huella, el push, el enlace y el permiso de avisos esperan a que
+    // se desbloquee: así nada se abre encima del bloqueo (una hoja, CeremoniaPremio en
+    // Beneficios, el navegador).
+    val bloqueada by BloqueoApp.bloqueada.collectAsState()
+
     // QR de un evento de Comunidad (ver `EnlacesEntrantes`): Perfil ›
     // Comunidad › evento, igual que si la persona hubiera llegado tocando.
     // Si el enlace llegó sin sesión, esto corre apenas termina el login.
     val eventoPendiente by EnlacesEntrantes.eventoComunidad.collectAsState()
-    LaunchedEffect(eventoPendiente) {
+    LaunchedEffect(eventoPendiente, bloqueada) {
+        if (bloqueada) return@LaunchedEffect
         val slug = eventoPendiente ?: return@LaunchedEffect
         navController.navigate("perfil") {
             popUpTo(navController.graph.findStartDestination().id)
@@ -141,7 +147,6 @@ fun PrincipalScreen(
     val pedirPermisoPush = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
         if (concedido) scope.launch { PushAndroid.registrar() }
     }
-    val bloqueada by BloqueoApp.bloqueada.collectAsState()
     var pushListo by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(bloqueada) {
         if (bloqueada || pushListo) return@LaunchedEffect
@@ -155,7 +160,8 @@ fun PrincipalScreen(
     // Tocar un push abre su pantalla con el mismo mapa que la bandeja de avisos; sin
     // enlace (o con uno que la app no conoce), Inicio.
     val avisoPendiente by AvisosPush.pendiente.collectAsState()
-    LaunchedEffect(avisoPendiente) {
+    LaunchedEffect(avisoPendiente, bloqueada) {
+        if (bloqueada) return@LaunchedEffect
         val enlace = avisoPendiente ?: return@LaunchedEffect
         AvisosPush.consumir()
         val aviso = Notificacion(id = "", enlace = enlace.ifBlank { null })

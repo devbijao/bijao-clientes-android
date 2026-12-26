@@ -1,6 +1,7 @@
 package app.bijao.clientes.core.seguridad
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -48,15 +49,20 @@ object BloqueoApp {
     fun disponible(context: Context): Boolean =
         BiometricManager.from(context).canAuthenticate(AUTENTICADORES) == BiometricManager.BIOMETRIC_SUCCESS
 
+    // Los dos usan `SystemClock.elapsedRealtime()`, no el reloj de pared: atrasar la hora
+    // del teléfono (o un ajuste automático) no puede saltarse el bloqueo, y el tiempo con
+    // el teléfono dormido también cuenta.
     fun alIrAFondo() {
-        if (enFondoDesde == null) enFondoDesde = System.currentTimeMillis()
+        if (enFondoDesde == null) enFondoDesde = SystemClock.elapsedRealtime()
     }
 
     fun alVolver() {
-        val desde = enFondoDesde
-        if (_activado.value && desde != null && System.currentTimeMillis() - desde > GRACIA_MS) _bloqueada.value = true
+        if (_activado.value && pasoLaGracia(enFondoDesde, SystemClock.elapsedRealtime())) _bloqueada.value = true
         enFondoDesde = null
     }
+
+    /** Si entre [desde] y [ahora] (`elapsedRealtime`, en ms) pasó más de [GRACIA_MS]. */
+    internal fun pasoLaGracia(desde: Long?, ahora: Long): Boolean = desde != null && ahora - desde > GRACIA_MS
 
     /** Sin sesión no hay nada que proteger: quien acaba de entrar no desbloquea otra vez. */
     fun sinSesion() {

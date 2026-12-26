@@ -1,6 +1,7 @@
 package app.bijao.clientes
 
 import android.os.Build
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,10 +48,19 @@ class MainActivity : FragmentActivity() {
                     // puede renovar (sin red), sigue guardada y la app sigue bloqueada.
                     val sinSesion = sesion is SessionStatus.NotAuthenticated
                     LaunchedEffect(sinSesion, bloqueada) { if (sinSesion && bloqueada) BloqueoApp.sinSesion() }
-                    // Con el bloqueo activo, la miniatura del selector de apps no
-                    // muestra saldos ni contactos (Android 13+).
+                    // Con el bloqueo activo, la miniatura del selector de apps no muestra
+                    // saldos ni contactos. Antes de Android 13 no hay cómo ocultar solo la
+                    // miniatura: se usa FLAG_SECURE, que también impide las capturas de
+                    // pantalla mientras el bloqueo esté activado. Los diálogos y las hojas
+                    // lo heredan de la ventana de la Activity. Igual que en Negocios.
                     LaunchedEffect(activado) {
-                        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!activado)
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            setRecentsScreenshotEnabled(!activado)
+                        } else if (activado) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
                     }
                     Box(Modifier.fillMaxSize()) {
                         RootScreen()

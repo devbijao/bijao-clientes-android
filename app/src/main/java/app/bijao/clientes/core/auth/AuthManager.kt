@@ -17,6 +17,9 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.createSupabaseClient
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Envuelve el [SupabaseClient] del proyecto AISLADO de Bijao Clientes y
@@ -47,6 +50,9 @@ object AuthManager {
         }
     }
 
+    /** Lo más que una llamada al backend espera a que la sesión termine de cargar. */
+    private const val ESPERA_SESION_MS = 10_000L
+
     private val auth get() = client.auth
 
     /** Equivalente de `AuthManager.session` en iOS -- `Initializing` cubre el
@@ -55,6 +61,27 @@ object AuthManager {
 
     /** Token actual para llamar al backend FastAPI (`Authorization: Bearer ...`). */
     val accessToken: String? get() = auth.currentAccessTokenOrNull()
+
+    /**
+     * El token para una llamada al backend; lo usa el interceptor de `ApiClient`.
+     *
+     * Cuando la app va a segundo plano, supabase-kt deja la sesión en `Initializing` (sin
+     * token en memoria). Al volver la relee y, si el token venció, lo renueva. Las llamadas
+     * que salen en ese momento esperan a que termine, hasta [ESPERA_SESION_MS], en vez de
+     * salir sin token y recibir 401.
+     *
+     * Bloquea el hilo: solo para los hilos de OkHttp, nunca para el principal.
+     */
+    fun tokenParaLlamar(): String? {
+        if (auth.sessionStatus.value is SessionStatus.Initializing) {
+            runBlocking {
+                withTimeoutOrNull(ESPERA_SESION_MS) {
+                    auth.sessionStatus.first { it !is SessionStatus.Initializing }
+                }
+            }
+        }
+        return auth.currentAccessTokenOrNull()
+    }
 
     /** Celular con el que se entró, si fue por SMS -- vacío si fue por correo.
      * Lo usa Onboarding para precargar/enviar el celular ya verificado, igual

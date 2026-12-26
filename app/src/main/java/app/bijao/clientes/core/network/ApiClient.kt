@@ -22,7 +22,8 @@ object ApiClient {
     val json = Json { ignoreUnknownKeys = true }
 
     private val authInterceptor = Interceptor { chain ->
-        val token = AuthManager.accessToken
+        // Corre en un hilo de OkHttp: puede esperar a que la sesión termine de cargar.
+        val token = AuthManager.tokenParaLlamar()
         val request = chain.request().newBuilder().apply {
             if (token != null) addHeader("Authorization", "Bearer $token")
         }.build()

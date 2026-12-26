@@ -39,9 +39,13 @@ import kotlinx.coroutines.launch
 
 /** Lo que se ve con la app bloqueada. Pide la huella sola al aparecer; si se
  * cancela, queda el botón (no vuelve a saltar en bucle). Equivalente de
- * `PantallaBloqueo` en iOS. */
+ * `PantallaBloqueo` en iOS.
+ *
+ * [pedirHuella] es false mientras la sesión carga, al arrancar o al volver de segundo
+ * plano. Si no había sesión, el bloqueo se quita solo antes de que salte el diálogo de
+ * la huella. */
 @Composable
-fun PantallaBloqueo() {
+fun PantallaBloqueo(pedirHuella: Boolean = true) {
     val activity = LocalContext.current as? FragmentActivity
     val scope = rememberCoroutineScope()
     var intentando by remember { mutableStateOf(false) }
@@ -56,7 +60,7 @@ fun PantallaBloqueo() {
         }
     }
 
-    LaunchedEffect(Unit) { intentar() }
+    LaunchedEffect(pedirHuella) { if (pedirHuella) intentar() }
 
     Column(
         Modifier

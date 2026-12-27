@@ -9,6 +9,16 @@ import app.bijao.clientes.MainActivity
 import app.bijao.clientes.R
 
 /**
+ * Si el tile pide desbloquear el teléfono antes de abrir la app (`unlockAndRun`).
+ *
+ * Solo antes de Android 14. Desde Android 14 el tile abre la app con un `PendingIntent`, y
+ * el sistema ya pide desbloquear antes de abrirlo. Si además se usa `unlockAndRun`, se
+ * piden dos desbloqueos y el segundo se pierde: el teléfono queda desbloqueado, pero la
+ * app no se abre. Pasó en la prueba de humo de la vc19, en API 37.
+ */
+internal fun tilePideDesbloquear(sdk: Int, bloqueado: Boolean): Boolean = bloqueado && sdk < 34
+
+/**
  * Tile «Mi código» de Ajustes rápidos: abre la app directo en el QR de Inicio, con el
  * brillo al máximo. Es el gemelo del control de iOS (Centro de control, pantalla
  * bloqueada y botón de Acción). La persona lo agrega desde el editor de Ajustes rápidos.
@@ -28,7 +38,7 @@ class TileMiCodigo : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (isLocked) unlockAndRun { abrirCodigo() } else abrirCodigo()
+        if (tilePideDesbloquear(Build.VERSION.SDK_INT, isLocked)) unlockAndRun { abrirCodigo() } else abrirCodigo()
     }
 
     private fun abrirCodigo() {
